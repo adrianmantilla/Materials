@@ -60,6 +60,13 @@ def main():
             maya.utils.processIdleEvents()
             app.processEvents()
 
+    def esperar(segundos=1.5):
+        """Deja correr los temporizadores de la ventana (la pestaña vigila la pila)."""
+        fin = time.time() + segundos
+        while time.time() < fin:
+            eventos()
+            time.sleep(0.05)
+
     def captura_pestana(nombre):
         """La pestaña entera, también lo que queda bajo el desplazamiento."""
         try:
@@ -242,15 +249,15 @@ def main():
     compilar("borrar capa")
     comprobar(len(cm.leer_pila(bidon)["capas"]) == antes - 1, "capa borrada")
     cmds.undo()
-    eventos()
+    esperar()
     comprobar(len(cm.leer_pila(bidon)["capas"]) == antes, "Ctrl+Z devuelve la capa al objeto")
     comprobar(p.lista.count() == antes, "y la lista de la pestaña ({} filas)".format(p.lista.count()))
     comprobar(cm.material_de(bidon) is not None and cmds.objExists(cm.material_de(bidon)), "la red vuelve entera")
     cmds.redo()
-    eventos()
+    esperar()
     comprobar(p.lista.count() == antes - 1, "Ctrl+Shift+Z lo rehace ({} filas)".format(p.lista.count()))
     cmds.undo()
-    eventos()
+    esperar()
 
     # --- 7. cambiar de objeto y volver ---
     log("\n4. Otro objeto")
@@ -281,7 +288,7 @@ def main():
     comprobar(grupo_viejo in grupos, "el bidón vuelve a su material de antes ({})".format(grupos))
     comprobar(not [n for n in cmds.ls("CP_bidon*") if cmds.objExists(n)], "no quedan nodos CP_bidon")
     cmds.undo()
-    eventos()
+    esperar()
     comprobar(len(cm.red_de(bidon)) == nodos and p.lista.count() == antes,
               "Ctrl+Z tras quitar devuelve las capas ({} nodos, {} filas)".format(len(cm.red_de(bidon)),
                                                                                 p.lista.count()))
@@ -292,7 +299,7 @@ def main():
     cmds.file(rename=ruta)
     cmds.file(save=True, type="mayaAscii", force=True)
     cmds.file(new=True, force=True)
-    eventos()
+    esperar()
     comprobar(p.objeto is None and p.lista.count() == 0, "escena nueva vacía la pestaña")
     cmds.file(ruta, open=True, force=True)
     eventos()

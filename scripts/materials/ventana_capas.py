@@ -29,6 +29,7 @@ CONTROLES = {
     "ruido": ("escala",),
 }
 ESPERA_MS = 150
+VIGIA_MS = 800    # cada cuánto se mira si la pila del objeto cambió fuera (Ctrl+Z, escena nueva...)
 
 
 class PestanaCapas(QtWidgets.QWidget):
@@ -43,6 +44,10 @@ class PestanaCapas(QtWidgets.QWidget):
         self.actual = None              # id de la capa elegida
         self._cargando = False
         self._compilar_t = QtCore.QTimer(self, singleShot=True, interval=ESPERA_MS, timeout=self.compilar)
+        # Los avisos de Maya (Ctrl+Z, escena nueva) no siempre llegan a tiempo: mientras la
+        # pestaña se ve, se compara cada poco la pila guardada en el objeto con la del panel
+        # (leer un atributo de texto, nada caro).
+        self._vigia_t = QtCore.QTimer(self, interval=VIGIA_MS, timeout=self.recargar)
         self._construir()
         self._refrescar_todo()
 
@@ -430,6 +435,14 @@ class PestanaCapas(QtWidgets.QWidget):
             return
         self.cargar_objeto(objeto)
 
+    def showEvent(self, evento):
+        self._vigia_t.start()
+        super(PestanaCapas, self).showEvent(evento)
+
+    def hideEvent(self, evento):
+        self._vigia_t.stop()
+        super(PestanaCapas, self).hideEvent(evento)
+
     def enterEvent(self, evento):
         # al volver al panel (p. ej. tras Ctrl+Z en el visor) se relee la pila del objeto
         self.recargar()
@@ -570,4 +583,5 @@ class PestanaCapas(QtWidgets.QWidget):
         self.etiqueta_estado.setText(t("cap_ayuda"))
 
     def cerrar(self):
+        self._vigia_t.stop()
         self._compilar_ahora_si_hace_falta()

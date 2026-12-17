@@ -261,6 +261,23 @@ class PruebaCapas(unittest.TestCase):
         self.compilar_ya()
         self.assertFalse(self.p.aviso_maximo.isVisibleTo(self.p))
 
+    def test_vigia_solo_con_la_pestana_a_la_vista(self):
+        self.v.show()
+        self.v.mostrar_capas(True, ir=True)
+        APP.processEvents()
+        self.assertTrue(self.p._vigia_t.isActive())
+        self.receta("Oro")
+        self.p.anadir_receta()
+        self.compilar_ya()
+        # algo de fuera (Ctrl+Z) vacía la pila: el vigía lo ve
+        self.servicios.pilas["pCube1"] = cp.a_json(cp.nueva_pila())
+        self.p._vigia_t.timeout.emit()
+        self.assertEqual(self.p.lista.count(), 0)
+        self.v.pestanas.setCurrentWidget(self.v.pagina_texturas)
+        APP.processEvents()
+        self.assertFalse(self.p._vigia_t.isActive())
+        self.v.hide()
+
     def test_sin_seleccion(self):
         self.servicios.seleccion = []
         self.v.mostrar_capas(True, ir=True)
