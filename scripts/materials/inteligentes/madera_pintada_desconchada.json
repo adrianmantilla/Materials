@@ -1,0 +1,133 @@
+{
+ "categoria": "Madera",
+ "descripcion": "Puertas y contraventanas: pintura blanca que salta a trozos.",
+ "formato": 1,
+ "nombre": "Madera pintada desconchada",
+ "pila": {
+  "capas": [
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c1",
+    "mascara": null,
+    "nombre": "Madera vieja",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#7a6650",
+     "metal": 0.0,
+     "rugosidad": 0.8
+    },
+    "variacion": {
+     "color": 0.3,
+     "escala": 2.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.2,
+     "contraste": 0.0,
+     "dureza": 0.8,
+     "escala_ruido": 6.0,
+     "generador": "bordes",
+     "invertir": true,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 2.5,
+     "ruido_borde": 0.8
+    },
+    "nombre": "Pintura blanca",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#ddd8cc",
+     "metal": 0.0,
+     "rugosidad": 0.55
+    },
+    "variacion": {
+     "color": 0.06,
+     "escala": 15.0,
+     "rugosidad": 0.15
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c3",
+    "mascara": {
+     "cantidad": 0.03,
+     "contraste": 0.0,
+     "dureza": 0.9,
+     "escala": 4.0,
+     "escala_ruido": 4.0,
+     "generador": "ruido",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.4
+    },
+    "nombre": "Saltados sueltos",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#7a6650",
+     "metal": 0.0,
+     "rugosidad": 0.8
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c4",
+    "mascara": {
+     "cantidad": 0.15,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 4.0,
+     "generador": "huecos",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 6.0,
+     "ruido_borde": 0.5
+    },
+    "nombre": "Mugre en rincones",
+    "opacidad": 0.8,
+    "valores": {
+     "color_base": "#3d342a",
+     "metal": 0.0,
+     "rugosidad": 0.9
+    },
+    "variacion": {
+     "color": 0.3,
+     "escala": 5.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   }
+  ],
+  "formato": 1
+ },
+ "tipo": "materials_capas_inteligente"
+}

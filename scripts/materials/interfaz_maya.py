@@ -17,6 +17,7 @@ COMANDOS = {
     "MaterialsAsignar": ("cmd_asignar", "asignar()"),
     "MaterialsCuentagotas": ("cmd_cuentagotas", "cuentagotas()"),
     "MaterialsEnviarPainter": ("cmd_enviar", "enviar_a_painter()"),
+    "MaterialsCapas": ("cmd_capas", "capas()"),
 }
 
 _estado = {"ventana": None, "ajustes": None, "servicios": None, "trabajos": []}
@@ -105,8 +106,22 @@ def cuentagotas():
 def enviar_a_painter():
     v = ventana() or mostrar()
     if v is not None:
-        v.pestanas.setCurrentIndex(3)
+        v.pestanas.setCurrentWidget(v.pagina_painter)
         v.enviar_a_painter()
+
+
+def capas():
+    """Abre la pestaña Capas (la enciende si estaba apagada) con el objeto seleccionado."""
+    v = ventana() or mostrar()
+    if v is not None:
+        v.mostrar_capas(True, ir=True)
+        v.pestana_capas.usar_seleccion()
+
+
+def _al_deshacer():
+    v = ventana()
+    if v is not None:
+        v.pestana_capas.recargar()
 
 
 def _al_cambiar_escena():
@@ -132,6 +147,7 @@ def _crear_menu():
     cmds.menuItem(label=t("menu_cuentagotas"), command=lambda *_: cuentagotas())
     cmds.menuItem(divider=True)
     cmds.menuItem(label=t("menu_enviar"), command=lambda *_: enviar_a_painter())
+    cmds.menuItem(label=t("menu_capas"), command=lambda *_: capas(), annotation=t("cmd_capas"))
     cmds.menuItem(divider=True)
     cmds.menuItem(label=t("menu_acerca", version=materials.__version__), enable=False)
 
@@ -145,6 +161,8 @@ def iniciar():
         cmds.scriptJob(event=["SceneOpened", _al_cambiar_escena]),
         cmds.scriptJob(event=["NewSceneOpened", _al_cambiar_escena]),
         cmds.scriptJob(event=["workspaceChanged", _al_cambiar_escena]),
+        cmds.scriptJob(event=["Undo", _al_deshacer]),
+        cmds.scriptJob(event=["Redo", _al_deshacer]),
     ]
 
 

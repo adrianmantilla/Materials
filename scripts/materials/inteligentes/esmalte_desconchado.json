@@ -1,0 +1,138 @@
+{
+ "categoria": "Otros",
+ "descripcion": "Carteles, palanganas y cocinas de esmalte con saltados oxidados.",
+ "formato": 1,
+ "nombre": "Esmalte desconchado",
+ "pila": {
+  "capas": [
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c1",
+    "mascara": null,
+    "nombre": "Óxido de fondo",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#5a3826",
+     "metal": 0.0,
+     "rugosidad": 0.85
+    },
+    "variacion": {
+     "color": 0.3,
+     "escala": 4.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.12,
+     "contraste": 0.0,
+     "dureza": 0.85,
+     "escala_ruido": 3.0,
+     "generador": "bordes",
+     "invertir": true,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 2.5,
+     "ruido_borde": 0.7
+    },
+    "nombre": "Esmalte",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#d6d0c3",
+     "metal": 0.0,
+     "rugosidad": 0.25
+    },
+    "variacion": {
+     "color": 0.04,
+     "escala": 20.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c3",
+    "mascara": {
+     "cantidad": 0.07,
+     "contraste": 0.0,
+     "dureza": 0.9,
+     "escala": 3.0,
+     "escala_ruido": 4.0,
+     "generador": "ruido",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.5
+    },
+    "nombre": "Saltados",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#4a3a30",
+     "metal": 0.3,
+     "rugosidad": 0.6
+    },
+    "variacion": {
+     "color": 0.4,
+     "escala": 1.5,
+     "rugosidad": 0.2
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c4",
+    "mascara": {
+     "cantidad": 0.12,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 4.0,
+     "generador": "huecos",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 6.0,
+     "ruido_borde": 0.5
+    },
+    "nombre": "Mugre en rincones",
+    "opacidad": 0.6,
+    "valores": {
+     "color_base": "#4a3d2c",
+     "metal": 0.0,
+     "rugosidad": 0.9
+    },
+    "variacion": {
+     "color": 0.3,
+     "escala": 5.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   }
+  ],
+  "formato": 1
+ },
+ "tipo": "materials_capas_inteligente"
+}

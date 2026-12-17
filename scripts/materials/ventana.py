@@ -68,6 +68,15 @@ class Servicios(object):
     def reproyectar(self, material): return []
     def quitar_motivo(self, material, receta, destino): return False
     def seleccionar_control_motivo(self, material): return None
+    def capas_objeto_seleccionado(self): return None
+    def capas_leer(self, objeto): return None
+    def capas_compilar(self, objeto, pila, forzar_calibracion=False): return None
+    def capas_quitar(self, objeto): return False
+    def existe_objeto(self, objeto): return bool(objeto)
+    def capas_horneado(self, objeto): return None
+    def capas_hornear(self, objeto, resolucion): return None
+    def capas_quitar_horneado(self, objeto): return False
+    def capas_miniatura(self, pila, ruta): return None
 
 
 def imagen_de(receta, tam, destino):
@@ -263,6 +272,10 @@ class VentanaMaterials(QtWidgets.QWidget):
         from materials.ventana_motivo import PestanaMotivo
         self.pestana_motivo = PestanaMotivo(self)
         self.pestanas.addTab(self.pestana_motivo, t("tab_motivo"))
+        from materials.ventana_capas import PestanaCapas
+        self.pestana_capas = PestanaCapas(self)
+        self.pestanas.addTab(self.pestana_capas, t("tab_capas"))
+        self.pestanas.setTabVisible(self.pestanas.indexOf(self.pestana_capas), bool(self._ajuste("capas")))
         self.pagina_texturas = self._pestana_texturas()
         self.pagina_painter = self._pestana_painter()
         self.pagina_escena = self._pestana_escena()
@@ -742,7 +755,25 @@ class VentanaMaterials(QtWidgets.QWidget):
         self.etiqueta_motivos = estilo.etiqueta("", "tenue", ajuste=True)
         capa.addRow("", self.etiqueta_motivos)
         self._poner_resumen_motivos()
+        capa.addRow(estilo.etiqueta(t("aj_capas"), "seccion"))
+        self.casilla_capas = QtWidgets.QCheckBox(t("aj_capas_mostrar"))
+        self.casilla_capas.setChecked(bool(self._ajuste("capas")))
+        self.casilla_capas.toggled.connect(self.mostrar_capas)
+        capa.addRow("", self.casilla_capas)
+        capa.addRow("", estilo.etiqueta(t("aj_capas_ayuda"), "tenue", ajuste=True))
         return w
+
+    def mostrar_capas(self, ver=True, ir=False):
+        """Enseña u oculta la pestaña Capas (y lo recuerda). Con ``ir`` además la abre."""
+        ver = bool(ver)
+        self._guardar_ajuste("capas", ver)
+        self.pestanas.setTabVisible(self.pestanas.indexOf(self.pestana_capas), ver)
+        if hasattr(self, "casilla_capas") and self.casilla_capas.isChecked() != ver:
+            self.casilla_capas.blockSignals(True)
+            self.casilla_capas.setChecked(ver)
+            self.casilla_capas.blockSignals(False)
+        if ver and ir:
+            self.pestanas.setCurrentWidget(self.pestana_capas)
 
     def _poner_resumen_motivos(self):
         cat = self.pestana_motivo.catalogo
@@ -1279,6 +1310,8 @@ class VentanaMaterials(QtWidgets.QWidget):
             self.refrescar_escena()
         elif pagina is self.pagina_texturas:
             self._rellenar_combo_materiales()
+        elif pagina is self.pestana_capas:
+            self.pestana_capas.al_mostrar()
 
     def log(self, texto):
         self.registro.appendPlainText(texto)
@@ -1481,6 +1514,7 @@ class VentanaMaterials(QtWidgets.QWidget):
         self.motor = self.servicios.motor_escena(self._ajuste("motor_juego"))
         self._poner_destino(self.destino, guardar=False)
         self.pestana_motivo.cargar(self.receta.get("motivo"), aplicado=False)
+        self.pestana_capas.al_cambiar_escena()
         self._actualizar_vinculo()
         self.refrescar_escena()
         self.refrescar_envios()
@@ -1489,5 +1523,6 @@ class VentanaMaterials(QtWidgets.QWidget):
         if self._aplicar_t.isActive():
             self._aplicar_ahora()
         self.pestana_motivo.cerrar()
+        self.pestana_capas.cerrar()
         for temporizador in (self._aplicar_t, self._vista_t, self._mini_t, self._vigia_t):
             temporizador.stop()

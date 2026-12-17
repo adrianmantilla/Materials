@@ -1,0 +1,103 @@
+{
+ "categoria": "Metal",
+ "descripcion": "Chapa galvanizada con flores de zinc y manchas blanquecinas.",
+ "formato": 1,
+ "nombre": "Acero galvanizado",
+ "pila": {
+  "capas": [
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c1",
+    "mascara": null,
+    "nombre": "Galvanizado",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#a7a9a8",
+     "metal": 1.0,
+     "rugosidad": 0.42
+    },
+    "variacion": {
+     "color": 0.18,
+     "escala": 5.0,
+     "rugosidad": 0.35
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.15,
+     "contraste": 0.0,
+     "dureza": 0.5,
+     "escala": 8.0,
+     "escala_ruido": 4.0,
+     "generador": "ruido",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.4
+    },
+    "nombre": "Óxido blanco",
+    "opacidad": 0.8,
+    "valores": {
+     "color_base": "#cfd0cc",
+     "metal": 0.0,
+     "rugosidad": 0.8
+    },
+    "variacion": {
+     "color": 0.1,
+     "escala": 3.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c3",
+    "mascara": {
+     "cantidad": 0.12,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 4.0,
+     "generador": "huecos",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 6.0,
+     "ruido_borde": 0.5
+    },
+    "nombre": "Mugre en rincones",
+    "opacidad": 0.6,
+    "valores": {
+     "color_base": "#2e2a24",
+     "metal": 0.0,
+     "rugosidad": 0.9
+    },
+    "variacion": {
+     "color": 0.3,
+     "escala": 5.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   }
+  ],
+  "formato": 1
+ },
+ "tipo": "materials_capas_inteligente"
+}
