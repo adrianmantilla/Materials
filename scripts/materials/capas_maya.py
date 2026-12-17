@@ -31,6 +31,7 @@ from materials import capas as cp
 ATTR_PILA = "materialsCapas"
 ATTR_RED = "materialsCapasRed"
 ATTR_ANTES = "materialsCapasAntes"   # UUID del shadingEngine que tenía el objeto antes de las capas
+ATTR_HORNEADO = "materialsCapasHorneado"   # JSON: nodos del material horneado, huella, archivos
 PREFIJO = "CP_"
 OPERACION = "overwrite"
 INDICE_N = None  # se calcula la primera vez (índice de «N» en aiStateVector.variable)
@@ -180,9 +181,12 @@ def quitar(objeto):
     cmds.undoInfo(openChunk=True, chunkName="Materials: quitar capas")
     try:
         antes = material_anterior(t)
+        info = horneado_de(t)
+        if info and info["nodos"]:
+            cmds.delete(info["nodos"])
         borrar_red(t)
         cmds.sets(t, edit=True, forceElement=antes or "initialShadingGroup")
-        for atributo in (ATTR_PILA, ATTR_RED, ATTR_ANTES):
+        for atributo in (ATTR_PILA, ATTR_RED, ATTR_ANTES, ATTR_HORNEADO):
             if cmds.attributeQuery(atributo, node=t, exists=True):
                 cmds.deleteAttr(t + "." + atributo)
         return True
@@ -615,11 +619,242 @@ def compilar(objeto, pila=None, calibrar=True):
         elif grupo != red.base + "SG" and not cmds.objExists(red.base + "SG"):
             grupo = cmds.rename(grupo, red.base + "SG")
         red.nodos.append(grupo)
-        if (cmds.listConnections(grupo + ".surfaceShader", source=True, destination=False) or [None])[0] != material:
-            cmds.connectAttr(material + ".outColor", grupo + ".surfaceShader", force=True)
+        info = horneado_de(t)
+        _conectar_grupo(grupo, material, info["material"] if info else None)
         if grupo not in _grupos_de(t):
             cmds.sets(t, edit=True, forceElement=grupo)
         _guardar_red(t, red.nodos)
         return material
+    finally:
+        cmds.undoInfo(closeChunk=True)
+
+
+# ---------------------------------------------------------------- horneado (fase 3)
+#
+# El visor (VP2) no sabe evaluar los nodos de Arnold de la red. Al hornear, cada canal se
+# pasa a una textura EXR (con un aiFlat de sustitución, sin tocar la red) y se monta un
+# segundo openPBRSurface «CP_<objeto>_horneado» con esas texturas:
+#   shadingEngine.surfaceShader   <- material horneado (lo que ve el visor)
+#   shadingEngine.aiSurfaceShader <- material vivo     (lo que renderiza Arnold, exacto)
+# Así el render y el IPR siguen en vivo y el visor enseña el último horneado. La huella de
+# la pila guardada al hornear dice si el visor está desactualizado.
+
+def _conectado(destino):
+    return (cmds.listConnections(destino, source=True, destination=False) or [None])[0]
+
+
+def _conectar_grupo(grupo, vivo, horneado=None):
+    """Conecta los materiales al shadingEngine sin tocar lo que ya está bien (cada
+    reconexión hace que el visor vuelva a enlazar el material)."""
+    con_arnold = cmds.attributeQuery("aiSurfaceShader", node=grupo, exists=True)
+    visor = horneado if (horneado and con_arnold) else vivo
+    if _conectado(grupo + ".surfaceShader") != visor:
+        cmds.connectAttr(visor + ".outColor", grupo + ".surfaceShader", force=True)
+    if con_arnold:
+        actual = _conectado(grupo + ".aiSurfaceShader")
+        if horneado and actual != vivo:
+            cmds.connectAttr(vivo + ".outColor", grupo + ".aiSurfaceShader", force=True)
+        elif not horneado and actual is not None:
+            for origen in cmds.listConnections(grupo + ".aiSurfaceShader", source=True, destination=False,
+                                               plugs=True) or []:
+                cmds.disconnectAttr(origen, grupo + ".aiSurfaceShader")
+
+
+def horneado_de(objeto):
+    """Datos del último horneado del objeto (o None): huella, resolución, versión, fecha,
+    archivos por canal, ``nodos`` que siguen existiendo y ``material``."""
+    t = _transform(objeto)
+    if not cmds.attributeQuery(ATTR_HORNEADO, node=t, exists=True):
+        return None
+    try:
+        info = json.loads(cmds.getAttr(t + "." + ATTR_HORNEADO) or "{}")
+    except ValueError:
+        return None
+    if not isinstance(info, dict) or not info.get("uuids"):
+        return None
+    info["nodos"] = cmds.ls(info["uuids"]) or []
+    info["material"] = next((n for n in info["nodos"] if cmds.nodeType(n) == "openPBRSurface"), None)
+    if info["material"] is None:
+        return None
+    return info
+
+
+def _guardar_horneado(t, info):
+    if not cmds.attributeQuery(ATTR_HORNEADO, node=t, exists=True):
+        cmds.addAttr(t, longName=ATTR_HORNEADO, dataType="string")
+    guardar = {k: v for k, v in info.items() if k not in ("nodos", "material")}
+    cmds.setAttr(t + "." + ATTR_HORNEADO, json.dumps(guardar, ensure_ascii=False), type="string")
+
+
+def carpeta_horneado(objeto):
+    """<proyecto>/<sourceimages>/capas/<objeto> (regla 7: texturas fuera de git, en el proyecto)."""
+    import os
+    raiz = cmds.workspace(query=True, rootDirectory=True) or os.path.expanduser("~")
+    imagenes = cmds.workspace(fileRuleEntry="sourceImages") or "sourceimages"
+    corto = _transform(objeto).split("|")[-1].split(":")[-1]
+    return os.path.join(raiz, imagenes, "capas", corto)
+
+
+def _ruta_para_nodo(ruta):
+    """Ruta relativa al proyecto si cae dentro (las escenas se pueden mover con el proyecto)."""
+    import os
+    raiz = cmds.workspace(query=True, rootDirectory=True) or ""
+    if raiz and os.path.abspath(ruta).startswith(os.path.abspath(raiz) + os.sep):
+        return os.path.relpath(ruta, raiz).replace(os.sep, "/")
+    return ruta.replace(os.sep, "/")
+
+
+def comprobar_uv(objeto):
+    t = _transform(objeto)
+    formas = cmds.listRelatives(t, shapes=True, noIntermediate=True, fullPath=True) or []
+    if not formas or not (cmds.polyEvaluate(formas[0], uvcoord=True) or 0):
+        raise cp.ErrorPila("{} no tiene UV: haz las UV antes de hornear.".format(t.split("|")[-1]))
+
+
+def _hornear_canal(t, plug, es_color, resolucion, carpeta, nombre):
+    """Hornea un plug de la red a EXR con un aiFlat de sustitución. Devuelve la ruta."""
+    import glob
+    import os
+    import shutil
+    plano = cmds.shadingNode("aiFlat", asShader=True, name="CP_hornear_" + nombre)
+    temporal = os.path.join(carpeta, "_hornear_" + nombre)
+    shutil.rmtree(temporal, ignore_errors=True)
+    os.makedirs(temporal)
+    try:
+        if es_color:
+            cmds.connectAttr(plug, plano + ".color")
+        else:
+            for c in "RGB":
+                cmds.connectAttr(plug, plano + ".color" + c)
+        cmds.select(t, replace=True)
+        cmds.arnoldRenderToTexture(folder=temporal, shader=plano, resolution=resolucion, aa_samples=3,
+                                   normal_offset=0.1, extend_edges=True)
+        hechos = sorted(glob.glob(os.path.join(temporal, "*.exr")))
+        if not hechos:
+            raise cp.ErrorPila("Arnold no ha horneado {} (¿el objeto tiene UV?)".format(nombre))
+        destino = os.path.join(carpeta, nombre + ".exr")
+        shutil.move(hechos[-1], destino)
+        return destino
+    finally:
+        if cmds.objExists(plano):
+            cmds.delete(plano)
+        shutil.rmtree(temporal, ignore_errors=True)
+
+
+def hornear(objeto, resolucion=1024, carpeta=None):
+    """Hornea los canales de la red viva a texturas y monta (o pone al día) el material
+    horneado que ve el visor. Un solo paso de deshacer para los nodos; los archivos se
+    quedan en disco. Devuelve los datos del horneado."""
+    import datetime
+    import glob
+    import os
+    t = _transform(objeto)
+    vivo = material_de(t)
+    if not vivo:
+        raise cp.ErrorPila("{} no tiene capas que hornear.".format(t.split("|")[-1]))
+    comprobar_uv(t)
+    try:
+        import mtoa.core
+        mtoa.core.createOptions()
+    except Exception:
+        pass
+    anterior = horneado_de(t) or {}
+    version = int(anterior.get("version", 0)) + 1
+    carpeta = carpeta or carpeta_horneado(t)
+    os.makedirs(carpeta, exist_ok=True)
+    base = _nombre(t)
+    seleccion = cmds.ls(selection=True, long=True) or []
+    archivos = {}
+    # los nodos temporales no van a la lista de Ctrl+Z
+    grabando = cmds.undoInfo(query=True, state=True)
+    if grabando:
+        cmds.undoInfo(stateWithoutFlush=False)
+    try:
+        for canal in cp.ORDEN_CANALES:
+            atributo = cp.CANALES[canal][1]
+            plug = (cmds.listConnections(vivo + "." + atributo, source=True, destination=False, plugs=True)
+                    or [None])[0]
+            if plug is None:
+                raise cp.ErrorPila("la red de {} está incompleta: pulsa Reconstruir".format(t.split("|")[-1]))
+            archivos[canal] = _hornear_canal(t, plug, canal == "color_base", int(resolucion), carpeta,
+                                             "{}_{:03d}".format(canal, version))
+    finally:
+        if seleccion:
+            cmds.select(seleccion, replace=True)
+        else:
+            cmds.select(clear=True)
+        if grabando:
+            cmds.undoInfo(stateWithoutFlush=True)
+
+    espacio = ""
+    try:
+        if cmds.colorManagementPrefs(query=True, cmEnabled=True):
+            espacio = cmds.colorManagementPrefs(query=True, renderingSpaceName=True) or ""
+    except Exception:
+        pass
+    cmds.undoInfo(openChunk=True, chunkName="Materials: hornear capas")
+    try:
+        nodos = list(anterior.get("nodos") or [])
+        material = anterior.get("material")
+        if material is None:
+            material = cmds.shadingNode("openPBRSurface", asShader=True, name=base + "_horneado")
+            nodos = [material]
+        for canal in cp.ORDEN_CANALES:
+            atributo = cp.CANALES[canal][1]
+            textura = _conectado(material + "." + atributo)
+            if not textura or cmds.nodeType(textura) != "file":
+                textura = cmds.shadingNode("file", asTexture=True, isColorManaged=True,
+                                           name="{}_tex_{}".format(base, canal))
+                nodos.append(textura)
+                if canal == "color_base":
+                    cmds.connectAttr(textura + ".outColor", material + "." + atributo, force=True)
+                else:
+                    cmds.connectAttr(textura + ".outColorR", material + "." + atributo, force=True)
+            cmds.setAttr(textura + ".fileTextureName", _ruta_para_nodo(archivos[canal]), type="string")
+            try:
+                cmds.setAttr(textura + ".ignoreColorSpaceFileRules", True)
+                cmds.setAttr(textura + ".colorSpace", (espacio or "Raw") if canal == "color_base" else "Raw",
+                             type="string")
+            except Exception:
+                pass
+        grupo = next((n for n in red_de(t) if cmds.nodeType(n) == "shadingEngine"), None)
+        if grupo:
+            _conectar_grupo(grupo, vivo, material)
+        info = {"uuids": cmds.ls(nodos, uuid=True) or [], "huella": cp.huella(leer_pila(t)),
+                "resolucion": int(resolucion), "version": version,
+                "fecha": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
+                "archivos": {k: _ruta_para_nodo(v) for k, v in archivos.items()}}
+        _guardar_horneado(t, info)
+    finally:
+        cmds.undoInfo(closeChunk=True)
+    # versiones viejas fuera; se guarda la anterior para que Ctrl+Z del horneado la encuentre
+    for canal, ruta in archivos.items():
+        quedan = {os.path.abspath(ruta),
+                  os.path.abspath(os.path.join(carpeta, "{}_{:03d}.exr".format(canal, version - 1)))}
+        for viejo in glob.glob(os.path.join(carpeta, canal + "_[0-9][0-9][0-9].exr")):
+            if os.path.abspath(viejo) not in quedan:
+                try:
+                    os.remove(viejo)
+                except OSError:
+                    pass
+    return horneado_de(t)
+
+
+def quitar_horneado(objeto):
+    """Quita el material horneado: el visor vuelve a ver el material vivo. Los archivos
+    se quedan en disco."""
+    t = _transform(objeto)
+    info = horneado_de(t)
+    if not info:
+        return False
+    cmds.undoInfo(openChunk=True, chunkName="Materials: quitar horneado")
+    try:
+        vivo = material_de(t)
+        grupo = next((n for n in red_de(t) if cmds.nodeType(n) == "shadingEngine"), None)
+        if grupo and vivo:
+            _conectar_grupo(grupo, vivo, None)
+        cmds.delete(info["nodos"])
+        cmds.deleteAttr(t + "." + ATTR_HORNEADO)
+        return True
     finally:
         cmds.undoInfo(closeChunk=True)

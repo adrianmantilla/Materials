@@ -434,6 +434,25 @@ class ServiciosMaya(object):
             return False
         return cm.quitar(objeto)
 
+    @staticmethod
+    def _sin_nodos(info):
+        return {k: v for k, v in info.items() if k not in ("nodos", "material")} if info else None
+
+    def capas_horneado(self, objeto):
+        if not self.existe_objeto(objeto):
+            return None
+        return self._sin_nodos(cm.horneado_de(objeto))
+
+    def capas_hornear(self, objeto, resolucion):
+        if not self.existe_objeto(objeto):
+            return None
+        return self._sin_nodos(cm.hornear(objeto, resolucion))
+
+    def capas_quitar_horneado(self, objeto):
+        if not self.existe_objeto(objeto):
+            return False
+        return cm.quitar_horneado(objeto)
+
     def receta_de(self, material):
         """Receta con los valores de un Standard Surface, aiStandardSurface, Lambert... (o de un OpenPBR)."""
         tipo = cmds.nodeType(material)

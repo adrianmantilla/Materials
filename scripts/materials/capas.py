@@ -213,6 +213,21 @@ def a_json(pila):
     return json.dumps(normalizar(pila), ensure_ascii=False, sort_keys=True)
 
 
+def huella(pila):
+    """Resumen corto de lo que se ve de la pila (sin calibraciones): si cambia después de
+    hornear, el visor está desactualizado."""
+    import hashlib
+    limpia = normalizar(pila)
+    for c in limpia["capas"]:
+        if c.get("mascara"):
+            c["mascara"].pop("calibracion", None)
+    texto = json.dumps(limpia, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha1(texto.encode("utf-8")).hexdigest()[:12]
+
+
+RESOLUCIONES = (512, 1024, 2048, 4096)
+
+
 def desde_json(texto):
     if not texto:
         return nueva_pila()

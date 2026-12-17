@@ -36,7 +36,8 @@ if QtWidgets is not None:
             self.compilaciones = []
             self.objetos = {"pCube1", "bidon"}
             self.percentiles = [i / 100.0 for i in range(101)]
-            self.durante = None   # se llama a mitad de compilar (Maya deja correr eventos al medir)
+            self.durante = None
+            self.horneados = {}   # se llama a mitad de compilar (Maya deja correr eventos al medir)
 
         def capas_objeto_seleccionado(self):
             return self.seleccion[0] if self.seleccion and self.seleccion[0] in self.objetos else None
@@ -61,7 +62,22 @@ if QtWidgets is not None:
             return "CP_" + objeto
 
         def capas_quitar(self, objeto):
+            self.horneados.pop(objeto, None)
             return self.pilas.pop(objeto, None) is not None
+
+        def capas_horneado(self, objeto):
+            return copy.deepcopy(self.horneados.get(objeto))
+
+        def capas_hornear(self, objeto, resolucion):
+            pila = self.capas_leer(objeto)
+            self.horneados[objeto] = {"huella": cp.huella(pila), "resolucion": resolucion,
+                                      "fecha": "2026-12-17 20:00", "version": 1,
+                                      "archivos": {c: "sourceimages/capas/{}/{}_001.exr".format(objeto, c)
+                                                   for c in cp.ORDEN_CANALES}}
+            return copy.deepcopy(self.horneados[objeto])
+
+        def capas_quitar_horneado(self, objeto):
+            return self.horneados.pop(objeto, None) is not None
 
 
 @unittest.skipIf(QtWidgets is None, "falta PySide6")
@@ -317,6 +333,42 @@ class PruebaCapas(unittest.TestCase):
         self.assertTrue(self.p._compilar_t.isActive())
         self.compilar_ya()
         self.assertAlmostEqual(self.ultima_pila()["capas"][1]["opacidad"], 0.5)
+
+    def test_hornear_para_el_visor(self):
+        self.v.mostrar_capas(True, ir=True)
+        self.assertFalse(self.p.boton_hornear.isEnabled())
+        self.receta("Oro")
+        self.p.anadir_receta()
+        self.receta("Pintura de coche roja")
+        self.p.anadir_receta()
+        self.p.combo_generador.setCurrentIndex(self.p.combo_generador.findData("bordes"))
+        self.assertTrue(self.p.boton_hornear.isEnabled())
+        self.assertFalse(self.p.boton_quitar_horneado.isEnabled())
+        self.p.combo_resolucion.setCurrentIndex(self.p.combo_resolucion.findData(512))
+        self.assertEqual(Ajustes(self.preferencias)["resolucion_capas"], 512)
+        self.p.hornear()   # compila antes lo pendiente
+        self.assertFalse(self.p._compilar_t.isActive())
+        self.assertEqual(self.servicios.horneados["pCube1"]["resolucion"], 512)
+        self.assertFalse(self.p.visor_desactualizado())
+        self.assertIn("512", self.p.etiqueta_visor.text())
+        self.assertTrue(self.p.boton_quitar_horneado.isEnabled())
+        # cambiar algo deja el visor desactualizado al momento
+        self.p.d_opacidad.caja.setValue(0.4)
+        self.assertTrue(self.p.visor_desactualizado())
+        self.assertIn("desactualizado", self.p.etiqueta_visor.text())
+        self.compilar_ya()
+        self.assertTrue(self.p.visor_desactualizado())
+        # al volver a cargar el objeto se lee el horneado
+        self.p.cargar_objeto("bidon")
+        self.assertIsNone(self.p.horneado)
+        self.p.cargar_objeto("pCube1")
+        self.assertIsNotNone(self.p.horneado)
+        self.p.hornear()
+        self.assertFalse(self.p.visor_desactualizado())
+        self.p.quitar_horneado()
+        self.assertIsNone(self.p.horneado)
+        self.assertNotIn("pCube1", self.servicios.horneados)
+        self.assertFalse(self.p.boton_quitar_horneado.isEnabled())
 
     def test_sin_seleccion(self):
         self.servicios.seleccion = []

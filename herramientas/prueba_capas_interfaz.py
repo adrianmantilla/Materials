@@ -242,6 +242,47 @@ def main():
     p.lista.item(1).setCheckState(QtCore.Qt.Checked)
     compilar("enseñar óxido")
 
+    # --- fase 3: hornear para el visor ---
+    log("\n2b. Hornear para el visor")
+
+    def foto_visor(nombre):
+        try:
+            paneles = cmds.getPanel(visiblePanels=True) or []
+            panel = next((x for x in paneles if cmds.getPanel(typeOf=x) == "modelPanel"), None)
+            if panel:
+                cmds.lookThru(panel, camara)
+                cmds.modelEditor(panel, edit=True, displayAppearance="smoothShaded", displayTextures=True,
+                                 displayLights="default", grid=False)
+            ruta = os.path.join(SALIDA, nombre + ".png")
+            cmds.playblast(completeFilename=ruta, format="image", compression="png", frame=[1], viewer=False,
+                           showOrnaments=False, percent=100, widthHeight=(480, 480), forceOverwrite=True,
+                           offScreen=True)
+            return ruta
+        except Exception as error:
+            log("  (sin foto del visor {}: {})".format(nombre, error))
+
+    foto_visor("fase3_visor_antes")
+    comprobar(p.boton_hornear.isEnabled(), "botón Hornear activo")
+    inicio = time.time()
+    p.boton_hornear.click()
+    eventos()
+    datos["tiempos"]["hornear desde la pestaña"] = round(time.time() - inicio, 1)
+    comprobar(bool(p.horneado), "horneado hecho ({} s)".format(datos["tiempos"]["hornear desde la pestaña"]))
+    comprobar(not p.visor_desactualizado(), "visor al día tras hornear")
+    info = cm.horneado_de(bidon)
+    archivos = (info or {}).get("archivos", {})
+    comprobar(all(a.startswith("sourceimages/capas/bidon/") for a in archivos.values()),
+              "texturas en sourceimages/capas/bidon del proyecto ({})".format(archivos))
+    foto_visor("fase3_visor_horneado")
+    captura_pestana("fase3_pestana_horneado")
+    p.d_opacidad.caja.setValue(0.9)
+    compilar("cambiar tras hornear")
+    comprobar(p.visor_desactualizado() and "desactualizado" in p.etiqueta_visor.text(),
+              "la pestaña avisa de visor desactualizado")
+    p.d_opacidad.caja.setValue(1.0)
+    compilar("deshacer el cambio a mano")
+    comprobar(not p.visor_desactualizado(), "al volver al valor horneado deja de avisar")
+
     # --- 6. Ctrl+Z: la pestaña se entera ---
     log("\n3. Deshacer")
     antes = len(p.pila["capas"])

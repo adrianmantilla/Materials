@@ -430,5 +430,16 @@
  "cap_anadida": "Capa «{nombre}» añadida.",
  "cap_copia": "{nombre} (copia)",
  "cap_midiendo": "Midiendo la máscara sobre el objeto…",
- "cap_maximo": "Este objeto solo tiene señal en un {n} % de su superficie: la máscara se queda ahí."
+ "cap_maximo": "Este objeto solo tiene señal en un {n} % de su superficie: la máscara se queda ahí.",
+ "cap_visor": "Visor",
+ "cap_visor_sin": "El visor no enseña las capas, solo el render de Arnold. Hornéalas para verlas también en el visor.",
+ "cap_visor_ok": "El visor enseña el horneado del {fecha} a {res} px. Arnold sigue renderizando las capas en vivo.",
+ "cap_visor_viejo": "Has cambiado capas después de hornear: el visor está desactualizado. Vuelve a hornear para ponerlo al día.",
+ "cap_resolucion": "Resolución:",
+ "cap_hornear": "Hornear para el visor",
+ "cap_hornear_ayuda": "Pasa las capas a texturas (color, rugosidad y metal) en sourceimages/capas del proyecto, para verlas en el visor. Tarda unos segundos por canal; 4096 px tarda minutos.",
+ "cap_quitar_horneado": "Quitar horneado",
+ "cap_quitar_horneado_ayuda": "El visor deja de enseñar las texturas horneadas. Los archivos se quedan en la carpeta del proyecto.",
+ "cap_horneando": "Horneando las capas para el visor…",
+ "cap_horneado_hecho": "Capas horneadas en {s} s: el visor ya las enseña."
 }

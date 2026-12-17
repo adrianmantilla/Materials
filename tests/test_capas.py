@@ -148,6 +148,22 @@ class PruebasUmbrales(unittest.TestCase):
         self.assertGreater(b[1], b[0])
 
 
+class PruebasHuella(unittest.TestCase):
+
+    def test_huella(self):
+        p = cp.nueva_pila()
+        cp.nueva_capa(p, "A", {"color_base": "#ff0000", "rugosidad": 0.5, "metal": 0.0})
+        cp.nueva_capa(p, "B", {"color_base": "#00ff00", "rugosidad": 0.5, "metal": 0.0},
+                      mascara=cp.nueva_mascara("bordes"))
+        h = cp.huella(p)
+        self.assertEqual(len(h), 12)
+        p["capas"][1]["mascara"]["calibracion"] = {"clave": "k", "p": cp.percentiles([0.1, 0.5]), "pixeles": 2}
+        self.assertEqual(cp.huella(p), h)            # medir no cambia lo que se ve
+        self.assertIn("calibracion", cp.normalizar(p)["capas"][1]["mascara"])   # y no se toca la pila
+        p["capas"][1]["opacidad"] = 0.5
+        self.assertNotEqual(cp.huella(p), h)
+
+
 class PruebasCalibracion(unittest.TestCase):
 
     def test_percentiles(self):

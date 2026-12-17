@@ -73,6 +73,9 @@ class Servicios(object):
     def capas_compilar(self, objeto, pila, forzar_calibracion=False): return None
     def capas_quitar(self, objeto): return False
     def existe_objeto(self, objeto): return bool(objeto)
+    def capas_horneado(self, objeto): return None
+    def capas_hornear(self, objeto, resolucion): return None
+    def capas_quitar_horneado(self, objeto): return False
 
 
 def imagen_de(receta, tam, destino):

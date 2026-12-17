@@ -233,8 +233,77 @@ def _pruebas(cmds, salida):
     cm.borrar_red(esfera)
     comprobar(not cm.red_de(esfera) and not cmds.ls("CP_esfera_capas*"), "borrar la red no deja nodos CP_")
 
+    print("\n9. Horneado para el visor (fase 3)")
+    _horneado(cmds, cp, cm, f0, bidon, camara, salida, [otro, esfera])
+
     cmds.file(rename=os.path.join(salida, "capas_fase1.ma"))
     cmds.file(save=True, type="mayaAscii")
+
+
+def _horneado(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
+    import time
+    for n in ocultar:
+        cmds.setAttr(n + ".visibility", 0)
+    vivo = cm.material_de(bidon)
+    grupo = next(n for n in cm.red_de(bidon) if cmds.nodeType(n) == "shadingEngine")
+    comprobar(cmds.attributeQuery("aiSurfaceShader", node=grupo, exists=True),
+              "el shadingEngine tiene aiSurfaceShader (MtoA)")
+    antes = f0.render(cmds, camara, salida, "fase3_vivo")
+    carpeta = os.path.join(salida, "horneado")
+    inicio = time.time()
+    info = cm.hornear(bidon, 1024, carpeta=carpeta)
+    datos["tiempo_hornear_1k"] = round(time.time() - inicio, 1)
+    comprobar(datos["tiempo_hornear_1k"] < 60, "hornear 3 canales a 1K en menos de 1 min ({} s)".format(
+        datos["tiempo_hornear_1k"]))
+    comprobar(info is not None and info["material"], "material horneado: {}".format(info and info["material"]))
+    for canal in cp.ORDEN_CANALES:
+        ruta = os.path.join(carpeta, "{}_001.exr".format(canal))
+        comprobar(os.path.exists(ruta), "textura {}".format(os.path.basename(ruta)))
+    comprobar(info["huella"] == cp.huella(cm.leer_pila(bidon)), "la huella del horneado es la de la pila")
+    horneado = info["material"]
+    comprobar(cm._conectado(grupo + ".surfaceShader") == horneado, "el visor usa el material horneado")
+    comprobar(cm._conectado(grupo + ".aiSurfaceShader") == vivo, "Arnold sigue usando la red viva")
+    despues = f0.render(cmds, camara, salida, "fase3_vivo_tras_hornear")
+    if antes and despues:
+        d = f0.diferencia_media(antes, despues)
+        datos["diferencia_render_tras_hornear"] = round(d, 2)
+        comprobar(d < 1.0, "hornear no cambia el render de Arnold ({:.2f})".format(d))
+    # lo que ve el visor, renderizado con Arnold: se quita un momento aiSurfaceShader
+    origen = cmds.listConnections(grupo + ".aiSurfaceShader", source=True, plugs=True)[0]
+    cmds.disconnectAttr(origen, grupo + ".aiSurfaceShader")
+    solo_horneado = f0.render(cmds, camara, salida, "fase3_horneado")
+    cmds.connectAttr(origen, grupo + ".aiSurfaceShader")
+    if antes and solo_horneado:
+        d = f0.diferencia_media(antes, solo_horneado)
+        datos["diferencia_vivo_horneado"] = round(d, 2)
+        comprobar(d < 6.0, "el horneado se parece al vivo ({:.2f} de 255)".format(d))
+    # recompilar conserva el horneado conectado; cambiar algo lo deja desactualizado
+    pila = cm.leer_pila(bidon)
+    pila["capas"][1]["opacidad"] = 0.5
+    cm.compilar(bidon, pila)
+    comprobar(cm._conectado(grupo + ".surfaceShader") == horneado, "recompilar conserva el horneado en el visor")
+    comprobar(cm.horneado_de(bidon)["huella"] != cp.huella(cm.leer_pila(bidon)), "cambio tras hornear = desactualizado")
+    info2 = cm.hornear(bidon, 512, carpeta=carpeta)
+    comprobar(info2["version"] == 2 and info2["material"] == horneado, "volver a hornear reutiliza el material")
+    comprobar(os.path.exists(os.path.join(carpeta, "color_base_002.exr")) and
+              os.path.exists(os.path.join(carpeta, "color_base_001.exr")), "se guarda la versión anterior")
+    cmds.undo()
+    comprobar(cm.horneado_de(bidon)["version"] == 1, "Ctrl+Z vuelve al horneado anterior")
+    cmds.redo()
+    comprobar(cm.quitar_horneado(bidon), "quitar el horneado")
+    comprobar(cm._conectado(grupo + ".surfaceShader") == vivo and not cmds.objExists(horneado),
+              "sin horneado el visor vuelve al material vivo")
+    comprobar(cm._conectado(grupo + ".aiSurfaceShader") is None, "y aiSurfaceShader queda libre")
+    cmds.undo()
+    comprobar(cm.horneado_de(bidon) is not None, "Ctrl+Z devuelve el horneado")
+    # quitar las capas se lleva también el horneado
+    nodos = cm.horneado_de(bidon)["nodos"]
+    cm.quitar(bidon)
+    comprobar(not any(cmds.objExists(n) for n in nodos), "quitar capas borra también el horneado")
+    cmds.undo()
+    comprobar(cm.horneado_de(bidon) is not None and cm.material_de(bidon) is not None, "y Ctrl+Z lo devuelve todo")
+    for n in ocultar:
+        cmds.setAttr(n + ".visibility", 1)
 
 
 if __name__ == "__main__":

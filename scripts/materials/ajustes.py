@@ -23,6 +23,7 @@ DEFECTOS = {
     "carpeta_motivos": "",          # además de <preferencias>/materials/motivos
     "resolucion_motivos": "1k",
     "capas": False,                 # pestaña Capas (en pruebas: apagada por defecto)
+    "resolucion_capas": 1024,       # horneado de Capas para el visor
 }
 
 

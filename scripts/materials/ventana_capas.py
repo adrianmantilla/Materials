@@ -10,6 +10,7 @@ La receta que se ve a la izquierda (la elegida en la Biblioteca) se añade como 
 """
 
 import copy
+import time
 
 from materials import capas as cp
 from materials import estilo
@@ -42,6 +43,7 @@ class PestanaCapas(QtWidgets.QWidget):
         self.objeto = None
         self.pila = cp.nueva_pila()
         self.actual = None              # id de la capa elegida
+        self.horneado = None            # datos del último horneado del objeto (o None)
         self._cargando = False
         self._compilando = False        # medir una máscara deja correr eventos de Qt a medias
         self._compilar_t = QtCore.QTimer(self, singleShot=True, interval=ESPERA_MS, timeout=self.compilar)
@@ -87,6 +89,33 @@ class PestanaCapas(QtWidgets.QWidget):
         self.boton_quitar_todo.clicked.connect(self.quitar_todo)
         fila.addWidget(self.boton_reconstruir)
         fila.addWidget(self.boton_quitar_todo)
+        fila.addStretch(1)
+        dentro.addLayout(fila)
+        capa.addWidget(marco)
+
+        # Visor: horneado
+        marco, dentro = estilo.tarjeta(12, 6)
+        dentro.addWidget(estilo.etiqueta(t("cap_visor"), "seccion"))
+        self.etiqueta_visor = estilo.etiqueta(t("cap_visor_sin"), "tenue", ajuste=True)
+        dentro.addWidget(self.etiqueta_visor)
+        fila = QtWidgets.QHBoxLayout()
+        fila.addWidget(QtWidgets.QLabel(t("cap_resolucion")))
+        self.combo_resolucion = QtWidgets.QComboBox()
+        for r in cp.RESOLUCIONES:
+            self.combo_resolucion.addItem("{} px".format(r), r)
+        self.combo_resolucion.setCurrentIndex(max(0, self.combo_resolucion.findData(
+            self.ventana._ajuste("resolucion_capas"))))
+        self.combo_resolucion.currentIndexChanged.connect(
+            lambda _: self.ventana._guardar_ajuste("resolucion_capas", self.combo_resolucion.currentData()))
+        fila.addWidget(self.combo_resolucion)
+        self.boton_hornear = QtWidgets.QPushButton(t("cap_hornear"))
+        self.boton_hornear.setToolTip(t("cap_hornear_ayuda"))
+        self.boton_hornear.clicked.connect(self.hornear)
+        self.boton_quitar_horneado = QtWidgets.QPushButton(t("cap_quitar_horneado"))
+        self.boton_quitar_horneado.setToolTip(t("cap_quitar_horneado_ayuda"))
+        self.boton_quitar_horneado.clicked.connect(self.quitar_horneado)
+        fila.addWidget(self.boton_hornear)
+        fila.addWidget(self.boton_quitar_horneado)
         fila.addStretch(1)
         dentro.addLayout(fila)
         capa.addWidget(marco)
@@ -245,6 +274,24 @@ class PestanaCapas(QtWidgets.QWidget):
             w.setEnabled(hay_objeto)
         self._rellenar_lista()
         self._poner_controles()
+        self._poner_visor()
+
+    def visor_desactualizado(self):
+        return bool(self.horneado) and self.horneado.get("huella") != cp.huella(self.pila)
+
+    def _poner_visor(self):
+        hay = self.objeto is not None
+        self.boton_hornear.setEnabled(hay and bool(self.pila["capas"]))
+        self.boton_quitar_horneado.setEnabled(hay and bool(self.horneado))
+        if not self.horneado:
+            texto, papel = t("cap_visor_sin"), "tenue"
+        elif self.visor_desactualizado():
+            texto, papel = t("cap_visor_viejo"), "aviso"
+        else:
+            texto, papel = t("cap_visor_ok", fecha=self.horneado.get("fecha", ""),
+                             res=self.horneado.get("resolucion", "")), "tenue"
+        self.etiqueta_visor.setText(texto)
+        self.etiqueta_visor.setStyleSheet("color:#f0c060" if papel == "aviso" else "")
 
     def _rellenar_lista(self):
         self._cargando = True
@@ -355,6 +402,7 @@ class PestanaCapas(QtWidgets.QWidget):
                 self._cargando = False
         if self.objeto:
             self._compilar_t.start()
+        self._poner_visor()
 
     def _cambiar_capa(self, clave, valor):
         c = self.capa_actual()
@@ -462,6 +510,7 @@ class PestanaCapas(QtWidgets.QWidget):
         self._compilar_ahora_si_hace_falta()
         self.objeto = objeto
         self.pila = self.ventana._seguro(self.servicios.capas_leer, objeto) or cp.nueva_pila()
+        self.horneado = self.ventana._seguro(self.servicios.capas_horneado, objeto)
         self.actual = self.pila["capas"][-1]["id"] if self.pila["capas"] else None
         self._refrescar_todo()
         n = len(self.pila["capas"])
@@ -473,9 +522,14 @@ class PestanaCapas(QtWidgets.QWidget):
             if not self.ventana._seguro(self.servicios.existe_objeto, self.objeto):
                 self.objeto = None
                 self.pila = cp.nueva_pila()
+                self.horneado = None
                 self._refrescar_todo()
                 return
             leida = self.ventana._seguro(self.servicios.capas_leer, self.objeto) or cp.nueva_pila()
+            horneado = self.ventana._seguro(self.servicios.capas_horneado, self.objeto)
+            if horneado != self.horneado:
+                self.horneado = horneado
+                self._poner_visor()
             if cp.a_json(leida) == cp.a_json(self.pila):
                 return   # nada cambió: no se rehace la lista
             actual = self.actual
@@ -548,6 +602,7 @@ class PestanaCapas(QtWidgets.QWidget):
         if self.ventana._seguro(self.servicios.capas_quitar, self.objeto):
             self.pila = cp.nueva_pila()
             self.actual = None
+            self.horneado = None
             self._refrescar_todo()
             self.etiqueta_estado.setText(t("cap_estado_quitado"))
 
@@ -572,8 +627,34 @@ class PestanaCapas(QtWidgets.QWidget):
             elif leida:
                 self.pila = leida
             self._actualizar_aviso()
+            self._poner_visor()
             n = len(self.pila["capas"])
             self.etiqueta_estado.setText(t("cap_estado_capas", n=n) if n else t("cap_estado_vacio"))
+
+    def hornear(self):
+        if not self.objeto or not self.pila["capas"]:
+            return
+        self._compilar_ahora_si_hace_falta()
+        resolucion = self.combo_resolucion.currentData()
+        self.ventana.mensaje(t("cap_horneando"))
+        QtWidgets.QApplication.processEvents()
+        QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)
+        self._compilando = True
+        inicio = time.time()
+        try:
+            info = self.ventana._seguro(self.servicios.capas_hornear, self.objeto, resolucion)
+        finally:
+            self._compilando = False
+            QtWidgets.QApplication.restoreOverrideCursor()
+        if info:
+            self.horneado = info
+            self.ventana.mensaje(t("cap_horneado_hecho", s=int(round(time.time() - inicio))))
+        self._poner_visor()
+
+    def quitar_horneado(self):
+        if self.objeto and self.ventana._seguro(self.servicios.capas_quitar_horneado, self.objeto):
+            self.horneado = None
+        self._poner_visor()
 
     def _copiar_calibracion(self, leida):
         por_id = {c["id"]: c for c in leida["capas"]}
@@ -593,6 +674,7 @@ class PestanaCapas(QtWidgets.QWidget):
         self.objeto = None
         self.pila = cp.nueva_pila()
         self.actual = None
+        self.horneado = None
         self._refrescar_todo()
         self.etiqueta_estado.setText(t("cap_ayuda"))
 
