@@ -256,8 +256,8 @@ def _horneado(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     comprobar(datos["tiempo_hornear_1k"] < 60, "hornear 3 canales a 1K en menos de 1 min ({} s)".format(
         datos["tiempo_hornear_1k"]))
     comprobar(info is not None and info["material"], "material horneado: {}".format(info and info["material"]))
-    for canal in cp.ORDEN_CANALES:
-        ruta = os.path.join(carpeta, "{}_001.exr".format(canal))
+    for archivo in ("color_base", "rugosidad_metal"):
+        ruta = os.path.join(carpeta, "{}_001.exr".format(archivo))
         comprobar(os.path.exists(ruta), "textura {}".format(os.path.basename(ruta)))
     comprobar(info["huella"] == cp.huella(cm.leer_pila(bidon)), "la huella del horneado es la de la pila")
     horneado = info["material"]
@@ -287,6 +287,10 @@ def _horneado(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     comprobar(info2["version"] == 2 and info2["material"] == horneado, "volver a hornear reutiliza el material")
     comprobar(os.path.exists(os.path.join(carpeta, "color_base_002.exr")) and
               os.path.exists(os.path.join(carpeta, "color_base_001.exr")), "se guarda la versión anterior")
+    info3 = cm.hornear(bidon, 512, carpeta=carpeta)
+    comprobar(not [f for f in os.listdir(carpeta) if f.startswith(("color_base_001", "rugosidad_metal_001"))],
+              "la versión de hace dos horneados se borra (con sus .tx): {}".format(sorted(os.listdir(carpeta))))
+    cmds.undo()
     cmds.undo()
     comprobar(cm.horneado_de(bidon)["version"] == 1, "Ctrl+Z vuelve al horneado anterior")
     cmds.redo()

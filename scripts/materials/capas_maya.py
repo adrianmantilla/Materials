@@ -711,8 +711,17 @@ def comprobar_uv(objeto):
         raise cp.ErrorPila("{} no tiene UV: haz las UV antes de hornear.".format(t.split("|")[-1]))
 
 
-def _hornear_canal(t, plug, es_color, resolucion, carpeta, nombre):
-    """Hornea un plug de la red a EXR con un aiFlat de sustitución. Devuelve la ruta."""
+# Cada horneado evalúa la red entera (AO y curvatura de todas las máscaras), así que se hacen
+# solo dos: el color, y rugosidad (R) + metal (G) juntos en un EXR. Con aa_samples 2 (4
+# muestras por texel) el bidón a 1K baja de ~160 s a menos de 1 min (prueba del 17-dic).
+ARCHIVOS_HORNEADO = (("color_base", ("color_base",)), ("rugosidad_metal", ("rugosidad", "metal")))
+LETRA = {"rugosidad": "R", "metal": "G"}
+MUESTRAS_HORNEADO = 2
+
+
+def _hornear_canal(t, plugs, resolucion, carpeta, nombre):
+    """Hornea a EXR con un aiFlat de sustitución. ``plugs``: un plug de color o hasta tres
+    plugs float (van a R, G y B). Devuelve la ruta."""
     import glob
     import os
     import shutil
@@ -721,14 +730,16 @@ def _hornear_canal(t, plug, es_color, resolucion, carpeta, nombre):
     shutil.rmtree(temporal, ignore_errors=True)
     os.makedirs(temporal)
     try:
-        if es_color:
-            cmds.connectAttr(plug, plano + ".color")
+        if isinstance(plugs, str):
+            cmds.connectAttr(plugs, plano + ".color")
         else:
-            for c in "RGB":
+            for c, plug in zip("RGB", plugs):
                 cmds.connectAttr(plug, plano + ".color" + c)
+            for c in "RGB"[len(plugs):]:
+                cmds.setAttr(plano + ".color" + c, 0.0)
         cmds.select(t, replace=True)
-        cmds.arnoldRenderToTexture(folder=temporal, shader=plano, resolution=resolucion, aa_samples=3,
-                                   normal_offset=0.1, extend_edges=True)
+        cmds.arnoldRenderToTexture(folder=temporal, shader=plano, resolution=resolucion,
+                                   aa_samples=MUESTRAS_HORNEADO, normal_offset=0.1, extend_edges=True)
         hechos = sorted(glob.glob(os.path.join(temporal, "*.exr")))
         if not hechos:
             raise cp.ErrorPila("Arnold no ha horneado {} (¿el objeto tiene UV?)".format(nombre))
@@ -770,14 +781,18 @@ def hornear(objeto, resolucion=1024, carpeta=None):
     if grabando:
         cmds.undoInfo(stateWithoutFlush=False)
     try:
+        plugs = {}
         for canal in cp.ORDEN_CANALES:
             atributo = cp.CANALES[canal][1]
-            plug = (cmds.listConnections(vivo + "." + atributo, source=True, destination=False, plugs=True)
-                    or [None])[0]
-            if plug is None:
+            plugs[canal] = (cmds.listConnections(vivo + "." + atributo, source=True, destination=False,
+                                                 plugs=True) or [None])[0]
+            if plugs[canal] is None:
                 raise cp.ErrorPila("la red de {} está incompleta: pulsa Reconstruir".format(t.split("|")[-1]))
-            archivos[canal] = _hornear_canal(t, plug, canal == "color_base", int(resolucion), carpeta,
-                                             "{}_{:03d}".format(canal, version))
+        for archivo, canales in ARCHIVOS_HORNEADO:
+            entrada = plugs[canales[0]] if archivo == "color_base" else [plugs[c] for c in canales]
+            ruta = _hornear_canal(t, entrada, int(resolucion), carpeta, "{}_{:03d}".format(archivo, version))
+            for canal in canales:
+                archivos[canal] = ruta
     finally:
         if seleccion:
             cmds.select(seleccion, replace=True)
@@ -799,24 +814,27 @@ def hornear(objeto, resolucion=1024, carpeta=None):
         if material is None:
             material = cmds.shadingNode("openPBRSurface", asShader=True, name=base + "_horneado")
             nodos = [material]
-        for canal in cp.ORDEN_CANALES:
-            atributo = cp.CANALES[canal][1]
+        texturas = {}
+        for archivo, canales in ARCHIVOS_HORNEADO:
+            atributo = cp.CANALES[canales[0]][1]
             textura = _conectado(material + "." + atributo)
             if not textura or cmds.nodeType(textura) != "file":
                 textura = cmds.shadingNode("file", asTexture=True, isColorManaged=True,
-                                           name="{}_tex_{}".format(base, canal))
+                                           name="{}_tex_{}".format(base, archivo))
                 nodos.append(textura)
-                if canal == "color_base":
-                    cmds.connectAttr(textura + ".outColor", material + "." + atributo, force=True)
-                else:
-                    cmds.connectAttr(textura + ".outColorR", material + "." + atributo, force=True)
-            cmds.setAttr(textura + ".fileTextureName", _ruta_para_nodo(archivos[canal]), type="string")
+            texturas[archivo] = textura
+            cmds.setAttr(textura + ".fileTextureName", _ruta_para_nodo(archivos[canales[0]]), type="string")
             try:
                 cmds.setAttr(textura + ".ignoreColorSpaceFileRules", True)
-                cmds.setAttr(textura + ".colorSpace", (espacio or "Raw") if canal == "color_base" else "Raw",
+                cmds.setAttr(textura + ".colorSpace", (espacio or "Raw") if archivo == "color_base" else "Raw",
                              type="string")
             except Exception:
                 pass
+            for canal in canales:
+                destino = material + "." + cp.CANALES[canal][1]
+                salida = textura + (".outColor" if canal == "color_base" else ".outColor" + LETRA[canal])
+                if (cmds.listConnections(destino, source=True, destination=False, plugs=True) or [None])[0] != salida:
+                    cmds.connectAttr(salida, destino, force=True)
         grupo = next((n for n in red_de(t) if cmds.nodeType(n) == "shadingEngine"), None)
         if grupo:
             _conectar_grupo(grupo, vivo, material)
@@ -827,12 +845,12 @@ def hornear(objeto, resolucion=1024, carpeta=None):
         _guardar_horneado(t, info)
     finally:
         cmds.undoInfo(closeChunk=True)
-    # versiones viejas fuera; se guarda la anterior para que Ctrl+Z del horneado la encuentre
-    for canal, ruta in archivos.items():
-        quedan = {os.path.abspath(ruta),
-                  os.path.abspath(os.path.join(carpeta, "{}_{:03d}.exr".format(canal, version - 1)))}
-        for viejo in glob.glob(os.path.join(carpeta, canal + "_[0-9][0-9][0-9].exr")):
-            if os.path.abspath(viejo) not in quedan:
+    # versiones viejas fuera (también los .tx que crea MtoA al renderizar); se guarda la
+    # anterior para que Ctrl+Z del horneado la encuentre
+    for archivo, _canales in ARCHIVOS_HORNEADO:
+        quedan = ("{}_{:03d}".format(archivo, version), "{}_{:03d}".format(archivo, version - 1))
+        for viejo in glob.glob(os.path.join(carpeta, archivo + "_[0-9][0-9][0-9]*")):
+            if not os.path.basename(viejo).startswith(quedan):
                 try:
                     os.remove(viejo)
                 except OSError:
