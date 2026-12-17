@@ -209,8 +209,9 @@ class PruebasCalibracion(unittest.TestCase):
         cerca = cp.cerca_del_borde(0.14, p, lo)
         self.assertGreater(cerca, 0.009)        # ni máscara ni ruido en el cuerpo
         self.assertGreater(lo, cerca)
-        self.assertLess(lo, 0.0157)             # los bordes de verdad siguen dentro
-        self.assertAlmostEqual(cp.cobertura_maxima(p), 0.125, delta=0.006)
+        self.assertGreater(lo, 0.02)            # ni las líneas de faceta (vetas en vivo)
+        self.assertLess(lo, 0.0353)             # los bordes de verdad siguen dentro
+        self.assertAlmostEqual(cp.cobertura_maxima(p), 0.115, delta=0.006)
 
     def test_senal_repartida_sin_suelo(self):
         p = cp.percentiles([i / 100.0 for i in range(1, 101)])

@@ -1,0 +1,98 @@
+{
+ "categoria": "Plástico",
+ "descripcion": "Neumáticos, mangueras y suelas: goma mate con polvo.",
+ "formato": 1,
+ "nombre": "Goma usada",
+ "pila": {
+  "capas": [
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c1",
+    "mascara": null,
+    "nombre": "Goma",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#232322",
+     "metal": 0.0,
+     "rugosidad": 0.85
+    },
+    "variacion": {
+     "color": 0.06,
+     "escala": 4.0,
+     "rugosidad": 0.15
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.08,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 4.0,
+     "generador": "bordes",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 2.5,
+     "ruido_borde": 0.0
+    },
+    "nombre": "Goma desgastada",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#3a3936",
+     "metal": 0.0,
+     "rugosidad": 0.75
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c3",
+    "mascara": {
+     "cantidad": 0.35,
+     "contraste": 0.0,
+     "dureza": 0.5,
+     "eje": "+Y",
+     "escala_ruido": 8.0,
+     "generador": "direccion",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.4
+    },
+    "nombre": "Polvo",
+    "opacidad": 0.85,
+    "valores": {
+     "color_base": "#7c7468",
+     "metal": 0.0,
+     "rugosidad": 0.92
+    },
+    "variacion": {
+     "color": 0.2,
+     "escala": 10.0,
+     "rugosidad": 0.0
+    },
+    "visible": true
+   }
+  ],
+  "formato": 1
+ },
+ "tipo": "materials_capas_inteligente"
+}

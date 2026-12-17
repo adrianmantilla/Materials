@@ -1,0 +1,98 @@
+{
+ "categoria": "Cuero",
+ "descripcion": "Chaquetas y asientos: cuero negro con roces grisáceos.",
+ "formato": 1,
+ "nombre": "Cuero negro gastado",
+ "pila": {
+  "capas": [
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c1",
+    "mascara": null,
+    "nombre": "Cuero negro",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#1e1b19",
+     "metal": 0.0,
+     "rugosidad": 0.45
+    },
+    "variacion": {
+     "color": 0.1,
+     "escala": 2.0,
+     "rugosidad": 0.25
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.1,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 2.0,
+     "generador": "bordes",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 2.5,
+     "ruido_borde": 0.5
+    },
+    "nombre": "Roces",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#4a423b",
+     "metal": 0.0,
+     "rugosidad": 0.65
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c3",
+    "mascara": {
+     "cantidad": 0.15,
+     "contraste": 0.0,
+     "dureza": 0.5,
+     "eje": "+Y",
+     "escala_ruido": 8.0,
+     "generador": "direccion",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.4
+    },
+    "nombre": "Polvo",
+    "opacidad": 0.85,
+    "valores": {
+     "color_base": "#7e776d",
+     "metal": 0.0,
+     "rugosidad": 0.92
+    },
+    "variacion": {
+     "color": 0.2,
+     "escala": 10.0,
+     "rugosidad": 0.0
+    },
+    "visible": true
+   }
+  ],
+  "formato": 1
+ },
+ "tipo": "materials_capas_inteligente"
+}

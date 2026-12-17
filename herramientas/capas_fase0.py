@@ -179,6 +179,66 @@ def crear_bidon(cmds):
     return bidon
 
 
+def _uv_sin_solapes(cmds, t):
+    """UV automáticas repartidas sin solaparse (hornear y calibrar las necesitan así)."""
+    cmds.polyAutoProjection(t + ".f[*]", layoutMethod=0, projectBothDirections=False, insertBeforeDeformers=True,
+                            createNewMap=False, layout=2, scaleMode=1, optimize=1, planes=6, percentageSpace=0.4,
+                            worldSpace=False, constructionHistory=False)
+
+
+def crear_taquilla(cmds, x=0.0):
+    """Taquilla de 50 x 180 x 45 cm con la puerta rehundida en un marco."""
+    t = cmds.polyCube(name="taquilla", width=50, height=180, depth=45, subdivisionsX=1, subdivisionsY=1,
+                      subdivisionsZ=1)[0]
+    cmds.setAttr(t + ".translateY", 90)
+    cmds.makeIdentity(t, apply=True, translate=True)
+    # cara delantera (+Z): marco de 3 cm, puerta 1 cm hacia dentro y su hoja 0,6 cm hacia
+    # fuera con un canto de 1 cm (bordes y ranuras de verdad para las máscaras)
+    frente = [f for f in cmds.ls(t + ".f[*]", flatten=True)
+              if float(cmds.polyInfo(f, faceNormals=True)[0].split()[-1]) > 0.99]
+    cmds.polyExtrudeFacet(frente, offset=3.0, constructionHistory=False)
+    cmds.polyExtrudeFacet(frente, localTranslateZ=-1.0, constructionHistory=False)
+    cmds.polyExtrudeFacet(frente, offset=1.0, constructionHistory=False)
+    cmds.polyExtrudeFacet(frente, localTranslateZ=0.6, constructionHistory=False)
+    cmds.polySoftEdge(t, angle=20)
+    cmds.delete(t, constructionHistory=True)
+    _uv_sin_solapes(cmds, t)
+    cmds.delete(t, constructionHistory=True)
+    cmds.setAttr(t + ".translateX", x)
+    return t
+
+
+def crear_farola(cmds, x=0.0):
+    """Farola de 4 m: base con moldura, fuste, anillos y farol arriba (una sola malla)."""
+    piezas = []
+    base = cmds.polyCylinder(radius=18, height=30, subdivisionsX=32, subdivisionsY=3, subdivisionsZ=1)[0]
+    cmds.move(0, 15, 0, base)
+    piezas.append(base)
+    moldura = cmds.polyTorus(radius=16, sectionRadius=3, subdivisionsX=32, subdivisionsY=12)[0]
+    cmds.move(0, 30, 0, moldura)
+    piezas.append(moldura)
+    fuste = cmds.polyCylinder(radius=7, height=320, subdivisionsX=24, subdivisionsY=8, subdivisionsZ=1)[0]
+    cmds.move(0, 190, 0, fuste)
+    piezas.append(fuste)
+    for altura in (120.0, 300.0):
+        anillo = cmds.polyTorus(radius=7.5, sectionRadius=1.5, subdivisionsX=24, subdivisionsY=8)[0]
+        cmds.move(0, altura, 0, anillo)
+        piezas.append(anillo)
+    farol = cmds.polyCylinder(radius=22, height=40, subdivisionsX=6, subdivisionsY=1, subdivisionsZ=1)[0]
+    cmds.move(0, 370, 0, farol)
+    piezas.append(farol)
+    tejado = cmds.polyCone(radius=30, height=25, subdivisionsX=6)[0]
+    cmds.move(0, 402, 0, tejado)
+    piezas.append(tejado)
+    t = cmds.polyUnite(piezas, name="farola", constructionHistory=False)[0]
+    cmds.polySoftEdge(t, angle=20)
+    cmds.delete(t, constructionHistory=True)
+    _uv_sin_solapes(cmds, t)
+    cmds.delete(t, constructionHistory=True)
+    cmds.setAttr(t + ".translateX", x)
+    return t
+
+
 def crear_alta(cmds, bidon):
     """Versión de alta poligonización con abolladuras, para Transfer Maps."""
     alta = cmds.duplicate(bidon, name="bidon_alta")[0]

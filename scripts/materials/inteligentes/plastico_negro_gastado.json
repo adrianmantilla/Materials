@@ -1,0 +1,98 @@
+{
+ "categoria": "Plástico",
+ "descripcion": "Mandos, aparatos y piezas de coche con los cantos gastados.",
+ "formato": 1,
+ "nombre": "Plástico negro gastado",
+ "pila": {
+  "capas": [
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c1",
+    "mascara": null,
+    "nombre": "Plástico negro",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#1b1b1c",
+     "metal": 0.0,
+     "rugosidad": 0.38
+    },
+    "variacion": {
+     "color": 0.08,
+     "escala": 10.0,
+     "rugosidad": 0.15
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.07,
+     "contraste": 0.0,
+     "dureza": 0.4,
+     "escala_ruido": 4.0,
+     "generador": "bordes",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 2.5,
+     "ruido_borde": 0.5
+    },
+    "nombre": "Cantos blanqueados",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#4d4c4a",
+     "metal": 0.0,
+     "rugosidad": 0.7
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c3",
+    "mascara": {
+     "cantidad": 0.3,
+     "contraste": 0.0,
+     "dureza": 0.5,
+     "eje": "+Y",
+     "escala_ruido": 8.0,
+     "generador": "direccion",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.4
+    },
+    "nombre": "Polvo",
+    "opacidad": 0.85,
+    "valores": {
+     "color_base": "#8a8378",
+     "metal": 0.0,
+     "rugosidad": 0.92
+    },
+    "variacion": {
+     "color": 0.2,
+     "escala": 10.0,
+     "rugosidad": 0.0
+    },
+    "visible": true
+   }
+  ],
+  "formato": 1
+ },
+ "tipo": "materials_capas_inteligente"
+}

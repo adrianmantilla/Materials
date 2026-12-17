@@ -448,6 +448,9 @@ class ServiciosMaya(object):
             return None
         return self._sin_nodos(cm.hornear(objeto, resolucion))
 
+    def capas_miniatura(self, pila, ruta):
+        return cm.miniatura(pila, ruta)
+
     def capas_quitar_horneado(self, objeto):
         if not self.existe_objeto(objeto):
             return False

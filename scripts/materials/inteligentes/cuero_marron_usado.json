@@ -1,0 +1,98 @@
+{
+ "categoria": "Cuero",
+ "descripcion": "Sillones, bolsos y cinturones: cuero aclarado en los roces.",
+ "formato": 1,
+ "nombre": "Cuero marrón usado",
+ "pila": {
+  "capas": [
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c1",
+    "mascara": null,
+    "nombre": "Cuero",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#5b3420",
+     "metal": 0.0,
+     "rugosidad": 0.55
+    },
+    "variacion": {
+     "color": 0.2,
+     "escala": 2.0,
+     "rugosidad": 0.2
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.1,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 2.0,
+     "generador": "bordes",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 2.5,
+     "ruido_borde": 0.5
+    },
+    "nombre": "Cuero gastado",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#8c5b3a",
+     "metal": 0.0,
+     "rugosidad": 0.7
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c3",
+    "mascara": {
+     "cantidad": 0.15,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 4.0,
+     "generador": "huecos",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 6.0,
+     "ruido_borde": 0.5
+    },
+    "nombre": "Mugre en rincones",
+    "opacidad": 0.8,
+    "valores": {
+     "color_base": "#21150e",
+     "metal": 0.0,
+     "rugosidad": 0.9
+    },
+    "variacion": {
+     "color": 0.3,
+     "escala": 5.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   }
+  ],
+  "formato": 1
+ },
+ "tipo": "materials_capas_inteligente"
+}

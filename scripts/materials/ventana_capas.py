@@ -13,9 +13,10 @@ import copy
 import time
 
 from materials import capas as cp
+from materials import capas_inteligentes as ci
 from materials import estilo
 from materials.i18n import t
-from materials.qt import QtCore, QtWidgets
+from materials.qt import QtCore, QtGui, QtWidgets
 from materials.ventana import BotonColor, Deslizador
 
 Qt = QtCore.Qt
@@ -29,6 +30,7 @@ CONTROLES = {
     "altura": ("desde", "hasta"),
     "ruido": ("escala",),
 }
+TAM_MINIATURA = 88
 ESPERA_MS = 150
 VIGIA_MS = 800    # cada cuánto se mira si la pila del objeto cambió fuera (Ctrl+Z, escena nueva...)
 
@@ -120,6 +122,41 @@ class PestanaCapas(QtWidgets.QWidget):
         dentro.addLayout(fila)
         capa.addWidget(marco)
 
+        # Materiales inteligentes
+        marco, dentro = estilo.tarjeta(12, 6)
+        dentro.addWidget(estilo.etiqueta(t("cap_inteligentes"), "seccion"))
+        self.lista_inteligentes = QtWidgets.QListWidget()
+        self.lista_inteligentes.setViewMode(QtWidgets.QListView.IconMode)
+        self.lista_inteligentes.setIconSize(QtCore.QSize(TAM_MINIATURA, TAM_MINIATURA))
+        self.lista_inteligentes.setGridSize(QtCore.QSize(TAM_MINIATURA + 34, TAM_MINIATURA + 38))
+        self.lista_inteligentes.setResizeMode(QtWidgets.QListView.Adjust)
+        self.lista_inteligentes.setMovement(QtWidgets.QListView.Static)
+        self.lista_inteligentes.setWordWrap(True)
+        self.lista_inteligentes.setMinimumHeight(2 * (TAM_MINIATURA + 38) + 8)
+        self.lista_inteligentes.setToolTip(t("cap_inteligentes_ayuda"))
+        self.lista_inteligentes.itemDoubleClicked.connect(lambda _i: self.aplicar_inteligente())
+        self.lista_inteligentes.currentItemChanged.connect(lambda *_: self._poner_botones_inteligentes())
+        dentro.addWidget(self.lista_inteligentes)
+        fila = QtWidgets.QHBoxLayout()
+        self.boton_aplicar_int = QtWidgets.QPushButton(t("cap_int_aplicar"))
+        self.boton_aplicar_int.setToolTip(t("cap_int_aplicar_ayuda"))
+        estilo.rol(self.boton_aplicar_int, "primario")
+        self.boton_aplicar_int.clicked.connect(lambda: self.aplicar_inteligente())
+        self.boton_encima_int = QtWidgets.QPushButton(t("cap_int_encima"))
+        self.boton_encima_int.setToolTip(t("cap_int_encima_ayuda"))
+        self.boton_encima_int.clicked.connect(lambda: self.aplicar_inteligente(encima=True))
+        self.boton_guardar_int = QtWidgets.QPushButton(t("cap_int_guardar"))
+        self.boton_guardar_int.setToolTip(t("cap_int_guardar_ayuda"))
+        self.boton_guardar_int.clicked.connect(lambda: self.guardar_inteligente())
+        self.boton_borrar_int = QtWidgets.QPushButton(t("cap_int_borrar"))
+        self.boton_borrar_int.setToolTip(t("cap_int_borrar_ayuda"))
+        self.boton_borrar_int.clicked.connect(lambda: self.borrar_inteligente())
+        for b in (self.boton_aplicar_int, self.boton_encima_int, self.boton_guardar_int, self.boton_borrar_int):
+            fila.addWidget(b)
+        fila.addStretch(1)
+        dentro.addLayout(fila)
+        capa.addWidget(marco)
+
         # Lista de capas
         marco, dentro = estilo.tarjeta(12, 6)
         dentro.addWidget(estilo.etiqueta(t("cap_lista"), "seccion"))
@@ -180,6 +217,17 @@ class PestanaCapas(QtWidgets.QWidget):
             fila.addWidget(c)
         fila.addStretch(1)
         f.addRow(t("cap_afecta"), fila)
+        self.d_var_color = Deslizador()
+        self.d_var_color.setToolTip(t("cap_var_color_ayuda"))
+        self.d_var_color.cambiado.connect(lambda v: self._cambiar_variacion("color", v))
+        f.addRow(t("cap_var_color"), self.d_var_color)
+        self.d_var_rugosidad = Deslizador()
+        self.d_var_rugosidad.setToolTip(t("cap_var_rugosidad_ayuda"))
+        self.d_var_rugosidad.cambiado.connect(lambda v: self._cambiar_variacion("rugosidad", v))
+        f.addRow(t("cap_var_rugosidad"), self.d_var_rugosidad)
+        self.caja_var_escala = self._caja(0.1, 1000.0, 1, " cm", lambda v: self._cambiar_variacion("escala", v))
+        self.caja_var_escala.setToolTip(t("cap_var_escala_ayuda"))
+        f.addRow(t("cap_var_escala"), self.caja_var_escala)
         dentro.addLayout(f)
         capa.addWidget(self.tarjeta_capa)
 
@@ -275,6 +323,115 @@ class PestanaCapas(QtWidgets.QWidget):
         self._rellenar_lista()
         self._poner_controles()
         self._poner_visor()
+        if not self.lista_inteligentes.count():
+            self.rellenar_inteligentes()
+        self._poner_botones_inteligentes()
+
+    # --- Materiales inteligentes ----------------------------------------------------------------
+
+    def _carpeta_ajustes(self):
+        a = getattr(self.ventana, "ajustes", None)
+        return getattr(a, "carpeta", "") or ""
+
+    def rellenar_inteligentes(self, elegir=None):
+        """Llena la rejilla con los incluidos y los del usuario (``elegir``: ruta a dejar elegida)."""
+        self.lista_inteligentes.clear()
+        vacio = QtGui.QPixmap(TAM_MINIATURA, TAM_MINIATURA)
+        vacio.fill(QtGui.QColor("#2a2a2a"))
+        for e in ci.listar(self._carpeta_ajustes()):
+            icono = QtGui.QPixmap(e["miniatura"]) if e["miniatura"] else QtGui.QPixmap()
+            if icono.isNull():
+                icono = vacio
+            item = QtWidgets.QListWidgetItem(QtGui.QIcon(icono), e["nombre"])
+            item.setData(ID, e)
+            ayuda = e["descripcion"] or e["nombre"]
+            ayuda += "\n" + t("cap_int_detalle", categoria=e["categoria"] or "-", n=e["capas"])
+            if e["propio"]:
+                ayuda += "\n" + t("cap_int_propio")
+            item.setToolTip(ayuda)
+            self.lista_inteligentes.addItem(item)
+            if elegir and e["ruta"] == elegir:
+                self.lista_inteligentes.setCurrentItem(item)
+        self._poner_botones_inteligentes()
+
+    def inteligente_actual(self):
+        item = self.lista_inteligentes.currentItem()
+        return item.data(ID) if item is not None else None
+
+    def _poner_botones_inteligentes(self):
+        e = self.inteligente_actual()
+        hay = self.objeto is not None
+        self.boton_aplicar_int.setEnabled(hay and e is not None)
+        self.boton_encima_int.setEnabled(hay and e is not None)
+        self.boton_guardar_int.setEnabled(bool(self.pila["capas"]))
+        self.boton_borrar_int.setEnabled(bool(e and e["propio"]))
+
+    def aplicar_inteligente(self, encima=False):
+        e = self.inteligente_actual()
+        if e is None:
+            return
+        if not self.objeto:
+            self.ventana.mensaje(t("cap_elige_objeto"), error=True)
+            return
+        try:
+            datos = ci.cargar(e["ruta"])
+            self.pila = ci.aplicar(datos, self.pila, encima=encima)
+        except cp.ErrorPila as error:
+            self.ventana.mensaje(str(error), error=True)
+            return
+        self.actual = self.pila["capas"][-1]["id"] if self.pila["capas"] else None
+        self._rellenar_lista()
+        self._poner_controles()
+        self._tocar(lista=False)
+        self._poner_botones_inteligentes()
+        self.ventana.mensaje(t("cap_int_aplicado_encima" if encima else "cap_int_aplicado", nombre=datos["nombre"]))
+
+    def guardar_inteligente(self, nombre=None, miniatura=True):
+        """Guarda la pila del panel como material inteligente del usuario (pide el nombre)."""
+        if not self.pila["capas"]:
+            return None
+        if nombre is None:
+            nombre, ok = QtWidgets.QInputDialog.getText(self, t("cap_int_guardar"), t("cap_int_nombre"),
+                                                        text=self.objeto.split("|")[-1] if self.objeto else "")
+            if not ok:
+                return None
+        carpeta = ci.carpeta_usuario(self._carpeta_ajustes())
+        if not carpeta:
+            self.ventana.mensaje(t("cap_int_sin_carpeta"), error=True)
+            return None
+        try:
+            datos = ci.crear(self.pila, nombre, t("cap_int_categoria_propia"))
+            ruta = ci.guardar(carpeta, datos)
+        except (cp.ErrorPila, OSError) as error:
+            self.ventana.mensaje(str(error), error=True)
+            return None
+        if miniatura:
+            self.ventana.mensaje(t("cap_int_miniatura"))
+            QtWidgets.QApplication.processEvents()
+            QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)
+            self._compilando = True
+            try:
+                self.ventana._seguro(self.servicios.capas_miniatura, datos["pila"], ci.ruta_miniatura(ruta))
+            finally:
+                self._compilando = False
+                QtWidgets.QApplication.restoreOverrideCursor()
+        self.rellenar_inteligentes(elegir=ruta)
+        self.ventana.mensaje(t("cap_int_guardado", nombre=datos["nombre"]))
+        return ruta
+
+    def borrar_inteligente(self, confirmar=True):
+        e = self.inteligente_actual()
+        if not e or not e["propio"]:
+            return False
+        if confirmar:
+            r = QtWidgets.QMessageBox.question(self, t("cap_int_borrar"), t("cap_int_borrar_pregunta",
+                                                                             nombre=e["nombre"]))
+            if r != QtWidgets.QMessageBox.Yes:
+                return False
+        ci.borrar(e["ruta"])
+        self.rellenar_inteligentes()
+        self.ventana.mensaje(t("cap_int_borrado", nombre=e["nombre"]))
+        return True
 
     def visor_desactualizado(self):
         return bool(self.horneado) and self.horneado.get("huella") != cp.huella(self.pila)
@@ -292,6 +449,7 @@ class PestanaCapas(QtWidgets.QWidget):
                              res=self.horneado.get("resolucion", "")), "tenue"
         self.etiqueta_visor.setText(texto)
         self.etiqueta_visor.setStyleSheet("color:#f0c060" if papel == "aviso" else "")
+        self._poner_botones_inteligentes()
 
     def _rellenar_lista(self):
         self._cargando = True
@@ -343,6 +501,10 @@ class PestanaCapas(QtWidgets.QWidget):
         self.d_metal.poner(c["valores"]["metal"])
         for canal, casilla in self.casillas_canal.items():
             casilla.setChecked(canal in c["canales"])
+        v = c.get("variacion") or cp.VARIACION_DEFECTO
+        self.d_var_color.poner(v["color"])
+        self.d_var_rugosidad.poner(v["rugosidad"])
+        self.caja_var_escala.setValue(v["escala"])
         m = c.get("mascara")
         g = m["generador"] if m else ""
         self.combo_generador.setCurrentIndex(max(0, self.combo_generador.findData(g)))
@@ -416,6 +578,19 @@ class PestanaCapas(QtWidgets.QWidget):
         if self._cargando or c is None:
             return
         c["valores"][canal] = valor
+        self._tocar(lista=False)
+
+    def _cambiar_variacion(self, clave, valor):
+        c = self.capa_actual()
+        if self._cargando or c is None:
+            return
+        v = dict(c.get("variacion") or cp.VARIACION_DEFECTO)
+        v[clave] = valor
+        v = cp.normalizar_variacion(v)
+        if v:
+            c["variacion"] = v
+        else:
+            c.pop("variacion", None)
         self._tocar(lista=False)
 
     def _cambiar_canales(self):

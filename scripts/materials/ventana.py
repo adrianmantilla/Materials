@@ -76,6 +76,7 @@ class Servicios(object):
     def capas_horneado(self, objeto): return None
     def capas_hornear(self, objeto, resolucion): return None
     def capas_quitar_horneado(self, objeto): return False
+    def capas_miniatura(self, pila, ruta): return None
 
 
 def imagen_de(receta, tam, destino):
