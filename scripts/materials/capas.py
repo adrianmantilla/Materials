@@ -336,6 +336,13 @@ def umbrales_calibrados(cantidad, dureza, p):
     lo = _interpolar(p, corte - ancho / 2.0)
     hi = _interpolar(p, corte + ancho / 2.0)
     minimo = rango * 0.01
+    # Si la cantidad pide más superficie de la que tiene señal (p. ej. 14 % de bordes en
+    # un bidón casi liso), el corte cae en el «suelo» (curvatura 0 en las caras lisas).
+    # El corte se queda justo por encima del suelo: la máscara cubre solo lo que hay y las
+    # caras lisas no se llenan de motas con el ruido de borde (prueba del 17-dic).
+    piso = p[0] + rango * 0.002
+    if lo < piso:
+        lo = piso
     if hi - lo < minimo:
         # se ensancha hacia arriba: si muchos píxeles valen justo «lo» (p. ej. 0 en una
         # cara lisa), quedan fuera de la máscara en vez de a medias
@@ -343,11 +350,29 @@ def umbrales_calibrados(cantidad, dureza, p):
     return lo, hi
 
 
-def cerca_del_borde(cantidad, p, franja=0.08):
+def cerca_del_borde(cantidad, p, lo=None, franja=0.08):
     """Valor de la señal a partir del cual se aplica el ruido de borde: la franja de
     superficie justo por debajo del corte. Más abajo el ruido no hace nada (sin motas
-    sueltas por todo el objeto)."""
-    return _interpolar(p, 1.0 - _acotar(cantidad) - franja)
+    sueltas por todo el objeto). Con ``lo`` (el corte) queda siempre por debajo de él y
+    por encima del suelo de la señal: los píxeles del suelo nunca reciben ruido."""
+    c = _interpolar(p, 1.0 - _acotar(cantidad) - franja)
+    if lo is None:
+        return c
+    d = lo - p[0]
+    if d <= 0.0:
+        return min(c, lo - 1e-4)
+    return min(max(c, p[0] + 0.5 * d), lo - 0.05 * d)
+
+
+def cobertura_maxima(p):
+    """Fracción de la superficie con señal por encima del suelo: lo máximo que puede
+    cubrir una máscara calibrada sin llegar a las zonas lisas."""
+    rango = max(p[100] - p[0], 1e-4)
+    piso = p[0] + rango * 0.002
+    for k in range(101):
+        if p[k] > piso:
+            return 1.0 if k == 0 else 1.0 - (k - 0.5) / 100.0
+    return 0.0
 
 
 def clave_calibracion(mascara, vertices, caja, escala):

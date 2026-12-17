@@ -429,5 +429,6 @@
  "cap_estado_quitado": "Capas quitadas: el objeto vuelve a su material de antes.",
  "cap_anadida": "Capa «{nombre}» añadida.",
  "cap_copia": "{nombre} (copia)",
- "cap_midiendo": "Midiendo la máscara sobre el objeto…"
+ "cap_midiendo": "Midiendo la máscara sobre el objeto…",
+ "cap_maximo": "Este objeto solo tiene señal en un {n} % de su superficie: la máscara se queda ahí."
 }

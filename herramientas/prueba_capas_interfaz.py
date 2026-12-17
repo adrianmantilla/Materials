@@ -51,9 +51,21 @@ def main():
     os.makedirs(SALIDA, exist_ok=True)
     app = QtWidgets.QApplication.instance()
 
+    import maya.utils
+
     def eventos():
-        for _ in range(8):
+        # los scriptJobs (Ctrl+Z, escena nueva) se atienden cuando Maya queda libre
+        for _ in range(4):
             app.processEvents()
+            maya.utils.processIdleEvents()
+            app.processEvents()
+
+    def captura_pestana(nombre):
+        """La pestaña entera, también lo que queda bajo el desplazamiento."""
+        try:
+            p.interior.grab().save(os.path.join(SALIDA, nombre + ".png"))
+        except Exception as error:
+            log("  (sin captura {}: {})".format(nombre, error))
 
     def captura(widget, nombre):
         try:
@@ -178,8 +190,31 @@ def main():
     comprobar(pila["capas"][3]["canales"] == ["color_base", "rugosidad"], "el polvo no toca el metal")
     comprobar(p.lista.item(0).text().startswith("Polvo"), "en la lista, arriba la capa de encima")
     datos["nodos"] = len(cm.red_de(bidon))
+    for capa in pila["capas"]:
+        pc = cp.percentiles_validos(capa["mascara"]) if capa["mascara"] else None
+        if pc:
+            datos["cobertura_maxima_" + capa["mascara"]["generador"]] = round(cp.cobertura_maxima(pc), 3)
     captura(v, "fase2_1_cuatro_capas")
-    render("fase2_bidon_cuatro_capas")
+    captura_pestana("fase2_1_pestana_polvo")
+    p.lista.setCurrentRow(2)   # la pintura: máscara de bordes con sus controles
+    eventos()
+    captura_pestana("fase2_1_pestana_pintura")
+    p.lista.setCurrentRow(0)
+    eventos()
+    con = render("fase2_bidon_cuatro_capas")
+
+    # el mismo estado sin cada capa con máscara (para ver qué aporta cada una)
+    for fila, nombre in ((1, "oxido"), (2, "pintura"), (0, "polvo")):
+        item = p.lista.item(fila)
+        item.setCheckState(QtCore.Qt.Unchecked)
+        compilar("ocultar " + nombre)
+        sin = render("fase2_bidon_sin_" + nombre)
+        if con and sin:
+            datos["diferencia_sin_" + nombre] = round(f0.diferencia_media(con, sin), 2)
+            comprobar(datos["diferencia_sin_" + nombre] > 0.3, "la capa {} se ve (diferencia {})".format(
+                nombre, datos["diferencia_sin_" + nombre]))
+        p.lista.item(fila).setCheckState(QtCore.Qt.Checked)
+        compilar("enseñar " + nombre)
 
     # --- 5. deslizadores en vivo: muchos cambios = una recompilación ---
     log("\n2. Cambios en vivo")
@@ -197,7 +232,6 @@ def main():
     item.setCheckState(QtCore.Qt.Unchecked)
     compilar("ocultar óxido")
     comprobar(not cm.leer_pila(bidon)["capas"][2]["visible"], "óxido oculto en la pila")
-    render("fase2_bidon_sin_oxido")
     p.lista.item(1).setCheckState(QtCore.Qt.Checked)
     compilar("enseñar óxido")
 

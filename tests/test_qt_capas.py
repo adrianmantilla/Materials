@@ -35,6 +35,7 @@ if QtWidgets is not None:
             self.pilas = {}
             self.compilaciones = []
             self.objetos = {"pCube1", "bidon"}
+            self.percentiles = [i / 100.0 for i in range(101)]
 
         def capas_objeto_seleccionado(self):
             return self.seleccion[0] if self.seleccion and self.seleccion[0] in self.objetos else None
@@ -51,7 +52,7 @@ if QtWidgets is not None:
             for capa in pila["capas"]:   # «calibrar»: como en Maya, la pila vuelve calibrada
                 m = capa["mascara"]
                 if m and m["generador"] in cp.CALIBRABLES and (forzar_calibracion or not m.get("calibracion")):
-                    m["calibracion"] = {"clave": "x", "p": [i / 100.0 for i in range(101)], "pixeles": 100}
+                    m["calibracion"] = {"clave": "x", "p": list(self.percentiles), "pixeles": 100}
             self.pilas[objeto] = cp.a_json(pila)
             self.compilaciones.append((objeto, forzar_calibracion, pila))
             return "CP_" + objeto
@@ -116,7 +117,7 @@ class PruebaCapas(unittest.TestCase):
         self.p.usar_seleccion()
         self.assertEqual(self.p.objeto, "bidon")
         self.assertEqual(self.p.lista.count(), 0)
-        self.assertFalse(self.p.tarjeta_capa.isEnabled())
+        self.assertFalse(self.p.tarjeta_capa.isVisibleTo(self.p))
 
         # 1) acero: capa entera
         self.receta("Oro")
@@ -243,6 +244,22 @@ class PruebaCapas(unittest.TestCase):
         self.assertTrue(modelo.moveRow(QtCore.QModelIndex(), 0, QtCore.QModelIndex(), 3))
         self.compilar_ya()
         self.assertEqual([c["receta"] for c in self.ultima_pila()["capas"]], ["Pintura de coche roja", "Oro", "Cobre"])
+
+    def test_aviso_si_no_hay_tanta_senal(self):
+        self.servicios.percentiles = [0.0] * 95 + [0.1 * i for i in range(1, 7)]   # 5 % con bordes
+        self.v.mostrar_capas(True, ir=True)
+        self.receta("Oro")
+        self.p.anadir_receta()
+        self.receta("Pintura de coche roja")
+        self.p.anadir_receta()
+        self.p.combo_generador.setCurrentIndex(self.p.combo_generador.findData("bordes"))
+        self.p.d_cantidad.cambiado.emit(20.0)
+        self.compilar_ya()
+        self.assertTrue(self.p.aviso_maximo.isVisibleTo(self.p))
+        self.assertRegex(self.p.aviso_maximo.text(), r"\b[56] %")
+        self.p.d_cantidad.cambiado.emit(3.0)
+        self.compilar_ya()
+        self.assertFalse(self.p.aviso_maximo.isVisibleTo(self.p))
 
     def test_sin_seleccion(self):
         self.servicios.seleccion = []

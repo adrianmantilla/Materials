@@ -170,6 +170,9 @@ class PestanaCapas(QtWidgets.QWidget):
         self.d_cantidad.setToolTip(t("cap_cantidad_ayuda"))
         self.d_cantidad.cambiado.connect(lambda v: self._cambiar_mascara("cantidad", v / 100.0))
         fila_form("cantidad", self.d_cantidad)
+        self.aviso_maximo = estilo.etiqueta("", "tenue", ajuste=True)
+        f.addRow("", self.aviso_maximo)
+        self.aviso_maximo.hide()
         self.d_dureza = Deslizador()
         self.d_dureza.setToolTip(t("cap_dureza_ayuda"))
         self.d_dureza.cambiado.connect(lambda v: self._cambiar_mascara("dureza", v))
@@ -207,6 +210,7 @@ class PestanaCapas(QtWidgets.QWidget):
         capa.addStretch(1)
         desplazable.setWidget(interior)
         exterior.addWidget(desplazable)
+        self.interior = interior
 
     def _caja(self, minimo, maximo, decimales, sufijo, al_cambiar):
         caja = QtWidgets.QDoubleSpinBox()
@@ -272,8 +276,8 @@ class PestanaCapas(QtWidgets.QWidget):
 
     def _poner_controles(self):
         c = self.capa_actual()
-        self.tarjeta_capa.setEnabled(c is not None)
-        self.tarjeta_mascara.setEnabled(c is not None)
+        self.tarjeta_capa.setVisible(c is not None)
+        self.tarjeta_mascara.setVisible(c is not None)
         for b in (self.boton_duplicar, self.boton_subir, self.boton_bajar, self.boton_borrar):
             b.setEnabled(c is not None)
         if c is None:
@@ -302,7 +306,19 @@ class PestanaCapas(QtWidgets.QWidget):
             self.caja_escala_ruido.setValue(m.get("escala_ruido", 4.0))
             self.d_contraste.poner(m.get("contraste", 0.0))
         self._visibilidad(g)
+        self._actualizar_aviso()
         self._cargando = False
+
+    def _actualizar_aviso(self):
+        """Avisa si la cantidad pide más superficie de la que tiene señal (p. ej. bordes en
+        un objeto casi liso): la máscara se queda en lo que hay."""
+        c = self.capa_actual()
+        m = (c or {}).get("mascara")
+        p = cp.percentiles_validos(m) if m else None
+        maximo = cp.cobertura_maxima(p) if p else 1.0
+        ver = bool(p) and m.get("cantidad", 0.0) > maximo + 0.01
+        self.aviso_maximo.setText(t("cap_maximo", n=int(round(maximo * 100))) if ver else "")
+        self.aviso_maximo.setVisible(ver)
 
     def _visibilidad(self, generador):
         propios = CONTROLES.get(generador, ())
@@ -414,6 +430,11 @@ class PestanaCapas(QtWidgets.QWidget):
             return
         self.cargar_objeto(objeto)
 
+    def enterEvent(self, evento):
+        # al volver al panel (p. ej. tras Ctrl+Z en el visor) se relee la pila del objeto
+        self.recargar()
+        super(PestanaCapas, self).enterEvent(evento)
+
     def al_mostrar(self):
         """Al abrir la pestaña: si no hay objeto, coge el seleccionado (sin quejarse si no hay)."""
         if self.objeto is None:
@@ -440,8 +461,11 @@ class PestanaCapas(QtWidgets.QWidget):
                 self.pila = cp.nueva_pila()
                 self._refrescar_todo()
                 return
+            leida = self.ventana._seguro(self.servicios.capas_leer, self.objeto) or cp.nueva_pila()
+            if cp.a_json(leida) == cp.a_json(self.pila):
+                return   # nada cambió: no se rehace la lista
             actual = self.actual
-            self.pila = self.ventana._seguro(self.servicios.capas_leer, self.objeto) or cp.nueva_pila()
+            self.pila = leida
             self.actual = actual
             self._refrescar_todo()
 
@@ -528,6 +552,7 @@ class PestanaCapas(QtWidgets.QWidget):
             leida = self.ventana._seguro(self.servicios.capas_leer, self.objeto)
             if leida:
                 self.pila = leida
+            self._actualizar_aviso()
             n = len(self.pila["capas"])
             self.etiqueta_estado.setText(t("cap_estado_capas", n=n) if n else t("cap_estado_vacio"))
 

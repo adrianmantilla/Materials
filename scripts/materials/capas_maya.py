@@ -243,7 +243,7 @@ def _umbrales_senal(m):
     p = cp.percentiles_validos(m)
     if p:
         lo, hi = cp.umbrales_calibrados(m.get("cantidad", 0.5), m.get("dureza", 0.5), p)
-        cerca = min(cp.cerca_del_borde(m.get("cantidad", 0.5), p), lo - 1e-4)
+        cerca = cp.cerca_del_borde(m.get("cantidad", 0.5), p, lo)
         amplitud = max(hi - cerca, 1e-3)
         return lo, hi, amplitud, cerca
     lo, hi = cp.umbrales(m.get("cantidad", 0.5), m.get("dureza", 0.5))

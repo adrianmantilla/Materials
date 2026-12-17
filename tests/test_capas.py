@@ -171,6 +171,27 @@ class PruebasCalibracion(unittest.TestCase):
         self.assertEqual(self.cubierto(valores, 0.0), 0.0)
         self.assertEqual(self.cubierto(valores, 1.0), 1.0)
 
+    def test_mas_cantidad_que_senal_no_toca_el_suelo(self):
+        # bidón casi liso: 5 % de bordes con curvatura, el resto 0; se piden 14 %
+        valores = [0.0] * 950 + [0.05 + 0.3 * i / 50.0 for i in range(50)]
+        p = cp.percentiles(valores)
+        lo, hi = cp.umbrales_calibrados(0.14, 0.6, p)
+        self.assertGreater(lo, 0.0)                     # las caras lisas (0) quedan fuera
+        self.assertAlmostEqual(self.cubierto(valores, 0.14, 0.6), 0.05, delta=0.01)
+        cerca = cp.cerca_del_borde(0.14, p, lo)
+        self.assertGreater(cerca, 0.0)                  # y no reciben ruido de borde
+        self.assertLess(cerca, lo)
+        self.assertAlmostEqual(cp.cobertura_maxima(p), 0.05, delta=0.01)
+        self.assertGreater(cp.cobertura_maxima(cp.percentiles([i / 100.0 for i in range(1, 101)])), 0.99)
+
+    def test_cerca_del_borde_con_senal_repartida(self):
+        valores = [i / 1000.0 for i in range(1001)]
+        p = cp.percentiles(valores)
+        lo, hi = cp.umbrales_calibrados(0.5, 0.5, p)
+        cerca = cp.cerca_del_borde(0.5, p, lo)
+        self.assertAlmostEqual(cerca, 0.42, delta=0.01)   # franja del 8 % bajo el corte
+        self.assertLess(cerca, lo)
+
     def test_senal_plana_no_revienta(self):
         valores = [0.2] * 500
         lo, hi = cp.umbrales_calibrados(0.3, 0.5, cp.percentiles(valores))
