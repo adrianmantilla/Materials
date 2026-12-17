@@ -717,6 +717,9 @@ def comprobar_uv(objeto):
 ARCHIVOS_HORNEADO = (("color_base", ("color_base",)), ("rugosidad_metal", ("rugosidad", "metal")))
 LETRA = {"rugosidad": "R", "metal": "G"}
 MUESTRAS_HORNEADO = 2
+# Al hornear, AO y curvatura con menos muestras: las 4 muestras por texel ya promedian el
+# ruido, y son lo que más cuesta (cada máscara lanza rayos en cada texel).
+MUESTRAS_GENERADOR_HORNEADO = {"aiAmbientOcclusion": 4, "aiCurvature": 3}
 
 
 def _hornear_canal(t, plugs, resolucion, carpeta, nombre):
@@ -780,7 +783,13 @@ def hornear(objeto, resolucion=1024, carpeta=None):
     grabando = cmds.undoInfo(query=True, state=True)
     if grabando:
         cmds.undoInfo(stateWithoutFlush=False)
+    rebajadas = []
     try:
+        for n in red_de(t):
+            tipo = cmds.nodeType(n)
+            if tipo in MUESTRAS_GENERADOR_HORNEADO:
+                rebajadas.append((n, cmds.getAttr(n + ".samples")))
+                cmds.setAttr(n + ".samples", min(rebajadas[-1][1], MUESTRAS_GENERADOR_HORNEADO[tipo]))
         plugs = {}
         for canal in cp.ORDEN_CANALES:
             atributo = cp.CANALES[canal][1]
@@ -794,6 +803,9 @@ def hornear(objeto, resolucion=1024, carpeta=None):
             for canal in canales:
                 archivos[canal] = ruta
     finally:
+        for n, muestras in rebajadas:
+            if cmds.objExists(n):
+                cmds.setAttr(n + ".samples", muestras)
         if seleccion:
             cmds.select(seleccion, replace=True)
         else:
