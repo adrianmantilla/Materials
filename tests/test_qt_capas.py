@@ -36,6 +36,7 @@ if QtWidgets is not None:
             self.compilaciones = []
             self.objetos = {"pCube1", "bidon"}
             self.percentiles = [i / 100.0 for i in range(101)]
+            self.durante = None   # se llama a mitad de compilar (Maya deja correr eventos al medir)
 
         def capas_objeto_seleccionado(self):
             return self.seleccion[0] if self.seleccion and self.seleccion[0] in self.objetos else None
@@ -49,6 +50,8 @@ if QtWidgets is not None:
 
         def capas_compilar(self, objeto, pila, forzar_calibracion=False):
             pila = cp.normalizar(copy.deepcopy(pila))
+            if self.durante:
+                self.durante()
             for capa in pila["capas"]:   # «calibrar»: como en Maya, la pila vuelve calibrada
                 m = capa["mascara"]
                 if m and m["generador"] in cp.CALIBRABLES and (forzar_calibracion or not m.get("calibracion")):
@@ -277,6 +280,43 @@ class PruebaCapas(unittest.TestCase):
         APP.processEvents()
         self.assertFalse(self.p._vigia_t.isActive())
         self.v.hide()
+
+    def test_vigia_no_pisa_una_compilacion_a_medias(self):
+        self.v.mostrar_capas(True, ir=True)
+        self.receta("Oro")
+        self.p.anadir_receta()
+        self.compilar_ya()
+        self.receta("Pintura de coche roja")
+        self.p.anadir_receta()
+        pintura = self.p.actual
+        self.p.combo_generador.setCurrentIndex(self.p.combo_generador.findData("bordes"))
+        # mientras se mide la máscara salta el vigía (la pila guardada aún es la vieja)
+        self.servicios.durante = lambda: self.p._vigia_t.timeout.emit()
+        self.compilar_ya()
+        self.servicios.durante = None
+        self.assertEqual(self.p.actual, pintura)
+        self.assertEqual(len(self.p.pila["capas"]), 2)
+        self.p.casilla_invertir.setChecked(True)
+        self.compilar_ya()
+        self.assertTrue(self.ultima_pila()["capas"][1]["mascara"]["invertir"])
+
+    def test_cambios_durante_la_compilacion_se_conservan(self):
+        self.v.mostrar_capas(True, ir=True)
+        self.receta("Oro")
+        self.p.anadir_receta()
+        self.compilar_ya()
+        self.receta("Pintura de coche roja")
+        self.p.anadir_receta()
+        self.p.combo_generador.setCurrentIndex(self.p.combo_generador.findData("bordes"))
+        self.servicios.durante = lambda: self.p.d_opacidad.caja.setValue(0.5)
+        self.compilar_ya()
+        self.servicios.durante = None
+        capa = self.p.capa_actual()
+        self.assertAlmostEqual(capa["opacidad"], 0.5)
+        self.assertIn("calibracion", capa["mascara"])     # y la medida no se pierde
+        self.assertTrue(self.p._compilar_t.isActive())
+        self.compilar_ya()
+        self.assertAlmostEqual(self.ultima_pila()["capas"][1]["opacidad"], 0.5)
 
     def test_sin_seleccion(self):
         self.servicios.seleccion = []

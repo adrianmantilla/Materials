@@ -43,6 +43,7 @@ class PestanaCapas(QtWidgets.QWidget):
         self.pila = cp.nueva_pila()
         self.actual = None              # id de la capa elegida
         self._cargando = False
+        self._compilando = False        # medir una máscara deja correr eventos de Qt a medias
         self._compilar_t = QtCore.QTimer(self, singleShot=True, interval=ESPERA_MS, timeout=self.compilar)
         # Los avisos de Maya (Ctrl+Z, escena nueva) no siempre llegan a tiempo: mientras la
         # pestaña se ve, se compara cada poco la pila guardada en el objeto con la del panel
@@ -468,7 +469,7 @@ class PestanaCapas(QtWidgets.QWidget):
 
     def recargar(self):
         """Vuelve a leer la pila del objeto (tras Ctrl+Z en Maya, por ejemplo)."""
-        if self.objeto and not self._compilar_t.isActive():
+        if self.objeto and not self._compilar_t.isActive() and not self._compilando:
             if not self.ventana._seguro(self.servicios.existe_objeto, self.objeto):
                 self.objeto = None
                 self.pila = cp.nueva_pila()
@@ -555,19 +556,32 @@ class PestanaCapas(QtWidgets.QWidget):
             return
         # medir una máscara nueva tarda un par de segundos: cursor de espera
         QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)
+        self._compilando = True
         try:
             material = self.ventana._seguro(self.servicios.capas_compilar, self.objeto, self.pila,
                                             forzar_calibracion)
         finally:
+            self._compilando = False
             QtWidgets.QApplication.restoreOverrideCursor()
         if material:
             # la pila vuelve con la calibración puesta: guardarla para no recalibrar
             leida = self.ventana._seguro(self.servicios.capas_leer, self.objeto)
-            if leida:
+            if leida and self._compilar_t.isActive():
+                # hubo cambios mientras se medía: se conservan y solo se toma la calibración
+                self._copiar_calibracion(leida)
+            elif leida:
                 self.pila = leida
             self._actualizar_aviso()
             n = len(self.pila["capas"])
             self.etiqueta_estado.setText(t("cap_estado_capas", n=n) if n else t("cap_estado_vacio"))
+
+    def _copiar_calibracion(self, leida):
+        por_id = {c["id"]: c for c in leida["capas"]}
+        for c in self.pila["capas"]:
+            m, otra = c.get("mascara"), por_id.get(c["id"])
+            mo = (otra or {}).get("mascara")
+            if m and mo and m["generador"] == mo["generador"] and mo.get("calibracion"):
+                m["calibracion"] = mo["calibracion"]
 
     def _compilar_ahora_si_hace_falta(self):
         if self._compilar_t.isActive():
