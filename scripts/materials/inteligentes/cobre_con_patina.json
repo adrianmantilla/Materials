@@ -16,12 +16,12 @@
     "nombre": "Cobre",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#c47a4c",
+     "color_base": "#a8643e",
      "metal": 1.0,
-     "rugosidad": 0.3
+     "rugosidad": 0.35
     },
     "variacion": {
-     "color": 0.12,
+     "color": 0.15,
      "escala": 6.0,
      "rugosidad": 0.25
     },
@@ -35,9 +35,9 @@
     ],
     "id": "c2",
     "mascara": {
-     "cantidad": 0.4,
+     "cantidad": 0.5,
      "contraste": 0.0,
-     "dureza": 0.3,
+     "dureza": 0.2,
      "escala": 10.0,
      "escala_ruido": 4.0,
      "generador": "ruido",
@@ -49,11 +49,11 @@
      "ruido_borde": 0.0
     },
     "nombre": "Cobre oscurecido",
-    "opacidad": 0.8,
+    "opacidad": 0.85,
     "valores": {
-     "color_base": "#6e3b22",
+     "color_base": "#5a3220",
      "metal": 1.0,
-     "rugosidad": 0.45
+     "rugosidad": 0.5
     },
     "visible": true
    },
@@ -81,7 +81,7 @@
     "nombre": "Pátina en manchas",
     "opacidad": 0.6,
     "valores": {
-     "color_base": "#6e8f7c",
+     "color_base": "#7d8f80",
      "metal": 0.0,
      "rugosidad": 0.85
     },
@@ -102,7 +102,7 @@
     "mascara": {
      "cantidad": 0.25,
      "contraste": 0.0,
-     "dureza": 0.3,
+     "dureza": 0.2,
      "escala_ruido": 3.0,
      "generador": "huecos",
      "invertir": false,
@@ -111,18 +111,18 @@
       1.0
      ],
      "radio": 6.0,
-     "ruido_borde": 0.7
+     "ruido_borde": 0.8
     },
     "nombre": "Pátina",
-    "opacidad": 0.9,
+    "opacidad": 0.8,
     "valores": {
-     "color_base": "#6e9480",
+     "color_base": "#7a9484",
      "metal": 0.0,
      "rugosidad": 0.85
     },
     "variacion": {
-     "color": 0.3,
-     "escala": 3.0,
+     "color": 0.35,
+     "escala": 2.5,
      "rugosidad": 0.1
     },
     "visible": true
