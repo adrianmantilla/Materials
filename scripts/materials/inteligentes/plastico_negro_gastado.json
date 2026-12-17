@@ -16,9 +16,9 @@
     "nombre": "Plástico negro",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#1b1b1c",
+     "color_base": "#1e1e20",
      "metal": 0.0,
-     "rugosidad": 0.38
+     "rugosidad": 0.28
     },
     "variacion": {
      "color": 0.08,
@@ -35,7 +35,7 @@
     ],
     "id": "c2",
     "mascara": {
-     "cantidad": 0.07,
+     "cantidad": 0.1,
      "contraste": 0.0,
      "dureza": 0.4,
      "escala_ruido": 4.0,
@@ -51,7 +51,7 @@
     "nombre": "Cantos blanqueados",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#4d4c4a",
+     "color_base": "#6b6a67",
      "metal": 0.0,
      "rugosidad": 0.7
     },

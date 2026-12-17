@@ -37,7 +37,7 @@ def capa(p, nombre, color, rug, metal=0.0, mascara=None, canales=None, opacidad=
 def oxido(p, cantidad=0.12, generador="huecos", **kw):
     kw.setdefault("ruido_borde", 0.6)
     kw.setdefault("dureza", 0.4)
-    return capa(p, "Óxido", "#8a4824", 0.85, 0.0, m(generador, cantidad=cantidad, **kw), var=(0.35, 0.2, 6.0))
+    return capa(p, "Óxido", "#7a4a2f", 0.85, 0.0, m(generador, cantidad=cantidad, **kw), var=(0.25, 0.2, 6.0))
 
 
 def polvo(p, cantidad=0.25, color="#a89a80"):
@@ -106,8 +106,10 @@ def materiales():
     capa(p, "Cobre", "#c47a4c", 0.3, 1.0, var=(0.12, 0.25, 6.0))
     capa(p, "Cobre oscurecido", "#6e3b22", 0.45, 1.0, m("ruido", escala=10.0, cantidad=0.4, dureza=0.3),
          opacidad=0.8)
-    capa(p, "Pátina", "#5f9c84", 0.85, 0.0, m("huecos", cantidad=0.22, dureza=0.4, ruido_borde=0.6),
+    capa(p, "Pátina", "#5f9c84", 0.85, 0.0, m("huecos", cantidad=0.3, dureza=0.4, ruido_borde=0.6),
          var=(0.2, 0.1, 4.0))
+    capa(p, "Pátina arriba", "#6aa58c", 0.85, 0.0, m("direccion", eje="+Y", cantidad=0.35, dureza=0.4,
+                                                    ruido_borde=0.7, escala_ruido=4.0), var=(0.2, 0.1, 4.0))
     capa(p, "Cantos pulidos", "#e0a070", 0.18, 1.0, m("bordes", cantidad=0.05, dureza=0.6))
     lista.append(("Cobre con pátina", "Metal", "Cobre envejecido: pátina verde en los rincones y cantos brillantes.", p))
 
@@ -137,9 +139,10 @@ def materiales():
 
     p = cp.nueva_pila()
     capa(p, "Madera vieja", "#7a6650", 0.8, 0.0, var=(0.3, 0.1, 2.0))
-    capa(p, "Pintura blanca", "#e6e1d6", 0.55, 0.0, m("ruido", escala=6.0, cantidad=0.8, dureza=0.9,
+    capa(p, "Pintura blanca", "#e6e1d6", 0.55, 0.0, m("ruido", escala=2.5, cantidad=0.9, dureza=0.9,
                                                       ruido_borde=0.4), var=(0.06, 0.15, 15.0))
-    capa(p, "Cantos sin pintura", "#7a6650", 0.8, 0.0, m("bordes", cantidad=0.06, dureza=0.6, ruido_borde=0.5))
+    capa(p, "Cantos sin pintura", "#7a6650", 0.8, 0.0, m("bordes", cantidad=0.09, dureza=0.6, ruido_borde=0.6,
+                                                         escala_ruido=2.0))
     mugre(p, 0.15, "#3d342a")
     lista.append(("Madera pintada desconchada", "Madera", "Puertas y contraventanas: pintura blanca que salta a trozos.", p))
 
@@ -151,15 +154,16 @@ def materiales():
     lista.append(("Plástico amarillo sucio", "Plástico", "Cascos, carcasas y cajas de obra: roces claros y mugre.", p))
 
     p = cp.nueva_pila()
-    capa(p, "Plástico negro", "#1b1b1c", 0.38, 0.0, var=(0.08, 0.15, 10.0))
-    capa(p, "Cantos blanqueados", "#4d4c4a", 0.7, 0.0, m("bordes", cantidad=0.07, dureza=0.4, ruido_borde=0.5))
+    capa(p, "Plástico negro", "#1e1e20", 0.28, 0.0, var=(0.08, 0.15, 10.0))
+    capa(p, "Cantos blanqueados", "#6b6a67", 0.7, 0.0, m("bordes", cantidad=0.1, dureza=0.4, ruido_borde=0.5))
     polvo(p, 0.3, "#8a8378")
     lista.append(("Plástico negro gastado", "Plástico", "Mandos, aparatos y piezas de coche con los cantos gastados.", p))
 
     p = cp.nueva_pila()
-    capa(p, "Goma", "#232322", 0.85, 0.0, var=(0.06, 0.15, 4.0))
-    capa(p, "Goma desgastada", "#3a3936", 0.75, 0.0, m("bordes", cantidad=0.08, dureza=0.3))
-    polvo(p, 0.35, "#7c7468")
+    capa(p, "Goma", "#2e2e2c", 0.9, 0.0, var=(0.08, 0.1, 4.0))
+    capa(p, "Goma desgastada", "#46443f", 0.8, 0.0, m("bordes", cantidad=0.08, dureza=0.3))
+    polvo(p, 0.45, "#8a8174")
+    mugre(p, 0.15, "#5d5548", opacidad=0.7)
     lista.append(("Goma usada", "Plástico", "Neumáticos, mangueras y suelas: goma mate con polvo.", p))
 
     p = cp.nueva_pila()
@@ -188,8 +192,8 @@ def materiales():
     lista.append(("Cuero marrón usado", "Cuero", "Sillones, bolsos y cinturones: cuero aclarado en los roces.", p))
 
     p = cp.nueva_pila()
-    capa(p, "Cuero negro", "#1e1b19", 0.45, 0.0, var=(0.1, 0.25, 2.0))
-    capa(p, "Roces", "#4a423b", 0.65, 0.0, m("bordes", cantidad=0.1, dureza=0.3, ruido_borde=0.5,
+    capa(p, "Cuero negro", "#261d18", 0.42, 0.0, var=(0.12, 0.3, 2.0))
+    capa(p, "Roces", "#6a5546", 0.65, 0.0, m("bordes", cantidad=0.12, dureza=0.3, ruido_borde=0.5,
                                             escala_ruido=2.0))
     polvo(p, 0.15, "#7e776d")
     lista.append(("Cuero negro gastado", "Cuero", "Chaquetas y asientos: cuero negro con roces grisáceos.", p))

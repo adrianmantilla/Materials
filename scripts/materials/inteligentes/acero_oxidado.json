@@ -51,12 +51,12 @@
     "nombre": "Óxido",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#8a4824",
+     "color_base": "#7a4a2f",
      "metal": 0.0,
      "rugosidad": 0.85
     },
     "variacion": {
-     "color": 0.35,
+     "color": 0.25,
      "escala": 6.0,
      "rugosidad": 0.2
     },

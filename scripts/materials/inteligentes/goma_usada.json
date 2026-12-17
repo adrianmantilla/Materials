@@ -16,14 +16,14 @@
     "nombre": "Goma",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#232322",
+     "color_base": "#2e2e2c",
      "metal": 0.0,
-     "rugosidad": 0.85
+     "rugosidad": 0.9
     },
     "variacion": {
-     "color": 0.06,
+     "color": 0.08,
      "escala": 4.0,
-     "rugosidad": 0.15
+     "rugosidad": 0.1
     },
     "visible": true
    },
@@ -51,9 +51,9 @@
     "nombre": "Goma desgastada",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#3a3936",
+     "color_base": "#46443f",
      "metal": 0.0,
-     "rugosidad": 0.75
+     "rugosidad": 0.8
     },
     "visible": true
    },
@@ -64,7 +64,7 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.35,
+     "cantidad": 0.45,
      "contraste": 0.0,
      "dureza": 0.5,
      "eje": "+Y",
@@ -80,7 +80,7 @@
     "nombre": "Polvo",
     "opacidad": 0.85,
     "valores": {
-     "color_base": "#7c7468",
+     "color_base": "#8a8174",
      "metal": 0.0,
      "rugosidad": 0.92
     },
@@ -88,6 +88,40 @@
      "color": 0.2,
      "escala": 10.0,
      "rugosidad": 0.0
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c4",
+    "mascara": {
+     "cantidad": 0.15,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 4.0,
+     "generador": "huecos",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 6.0,
+     "ruido_borde": 0.5
+    },
+    "nombre": "Mugre en rincones",
+    "opacidad": 0.7,
+    "valores": {
+     "color_base": "#5d5548",
+     "metal": 0.0,
+     "rugosidad": 0.9
+    },
+    "variacion": {
+     "color": 0.3,
+     "escala": 5.0,
+     "rugosidad": 0.1
     },
     "visible": true
    }

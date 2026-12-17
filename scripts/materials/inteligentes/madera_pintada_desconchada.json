@@ -35,10 +35,10 @@
     ],
     "id": "c2",
     "mascara": {
-     "cantidad": 0.8,
+     "cantidad": 0.9,
      "contraste": 0.0,
      "dureza": 0.9,
-     "escala": 6.0,
+     "escala": 2.5,
      "escala_ruido": 4.0,
      "generador": "ruido",
      "invertir": false,
@@ -70,10 +70,10 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.06,
+     "cantidad": 0.09,
      "contraste": 0.0,
      "dureza": 0.6,
-     "escala_ruido": 4.0,
+     "escala_ruido": 2.0,
      "generador": "bordes",
      "invertir": false,
      "nivel": [
@@ -81,7 +81,7 @@
       1.0
      ],
      "radio": 2.5,
-     "ruido_borde": 0.5
+     "ruido_borde": 0.6
     },
     "nombre": "Cantos sin pintura",
     "opacidad": 1.0,

@@ -76,6 +76,21 @@ def hoja(f0, rutas, columnas, lado, salida):
     return salida
 
 
+def encuadrar(cmds, camara, caja, margen=1.15):
+    """Acerca la cámara (sin girarla) hasta que la esfera que envuelve la caja llena el cuadro."""
+    import math
+    centro = [(caja[i] + caja[i + 3]) * 0.5 for i in range(3)]
+    radio = 0.5 * math.sqrt(sum((caja[i + 3] - caja[i]) ** 2 for i in range(3)))
+    forma = cmds.listRelatives(camara, shapes=True, fullPath=True)[0]
+    focal = cmds.getAttr(forma + ".focalLength")
+    apertura = cmds.getAttr(forma + ".horizontalFilmAperture") * 25.4   # pulgadas → mm
+    medio = math.atan(apertura * 0.5 / focal)
+    distancia = radio * margen / math.sin(medio)
+    m = cmds.xform(camara, query=True, worldSpace=True, matrix=True)
+    atras = (m[8], m[9], m[10])   # eje Z de la cámara: mira hacia -Z
+    cmds.xform(camara, worldSpace=True, translation=[centro[i] + atras[i] * distancia for i in range(3)])
+
+
 def media(f0, ruta):
     rgb, _, _ = f0.pixeles_png(ruta)
     return sum(sum(p) for p in rgb) / (3.0 * len(rgb))
@@ -128,7 +143,10 @@ def main():
         objeto = crear(cmds)
         nombre_obj = objeto.split("|")[-1]
         camara = f0.preparar_render(cmds, SALIDA)
-        cmds.viewFit(camara, objeto, fitFactor=0.8)
+        caja = cmds.exactWorldBoundingBox(objeto)
+        if nombre_obj == "farola":
+            caja = [caja[0], 250.0, caja[2], caja[3], caja[4], caja[5]]   # el farol y el fuste
+        encuadrar(cmds, camara, caja)
         cmds.sets(objeto, edit=True, forceElement="initialShadingGroup")
         for nombre in TRIO:
             datos_int = ci.cargar(por_nombre[nombre]["ruta"])
