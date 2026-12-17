@@ -65,29 +65,29 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.3,
+     "cantidad": 0.15,
      "contraste": 0.0,
-     "dureza": 0.4,
+     "dureza": 0.3,
+     "escala": 6.0,
      "escala_ruido": 4.0,
-     "generador": "huecos",
+     "generador": "ruido",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
-     "radio": 6.0,
-     "ruido_borde": 0.6
+     "ruido_borde": 0.5
     },
-    "nombre": "Pátina",
-    "opacidad": 1.0,
+    "nombre": "Pátina en manchas",
+    "opacidad": 0.6,
     "valores": {
-     "color_base": "#5f9c84",
+     "color_base": "#6e8f7c",
      "metal": 0.0,
      "rugosidad": 0.85
     },
     "variacion": {
-     "color": 0.2,
-     "escala": 4.0,
+     "color": 0.25,
+     "escala": 3.0,
      "rugosidad": 0.1
     },
     "visible": true
@@ -100,29 +100,29 @@
     ],
     "id": "c4",
     "mascara": {
-     "cantidad": 0.35,
+     "cantidad": 0.25,
      "contraste": 0.0,
-     "dureza": 0.4,
-     "eje": "+Y",
-     "escala_ruido": 4.0,
-     "generador": "direccion",
+     "dureza": 0.3,
+     "escala_ruido": 3.0,
+     "generador": "huecos",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
+     "radio": 6.0,
      "ruido_borde": 0.7
     },
-    "nombre": "Pátina arriba",
-    "opacidad": 1.0,
+    "nombre": "Pátina",
+    "opacidad": 0.9,
     "valores": {
-     "color_base": "#6aa58c",
+     "color_base": "#6e9480",
      "metal": 0.0,
      "rugosidad": 0.85
     },
     "variacion": {
-     "color": 0.2,
-     "escala": 4.0,
+     "color": 0.3,
+     "escala": 3.0,
      "rugosidad": 0.1
     },
     "visible": true
