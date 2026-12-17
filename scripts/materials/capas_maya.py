@@ -316,7 +316,10 @@ def _hornear_valores(objeto, origen, resolucion, carpeta, nombre, escala=1.0, de
         cmds.select(objeto, replace=True)
         cmds.arnoldRenderToTexture(folder=destino, shader=plano, resolution=resolucion, aa_samples=2,
                                    normal_offset=0.1, extend_edges=False)
-        exr = sorted(glob.glob(os.path.join(destino, "*.exr")))[-1]
+        hechos = sorted(glob.glob(os.path.join(destino, "*.exr")))
+        if not hechos:
+            raise cp.ErrorPila("Arnold no ha horneado {} (¿el objeto tiene UV y material?)".format(objeto))
+        exr = hechos[-1]
         imagen = om.MImage()
         imagen.readFromFile(exr)
         png = os.path.join(destino, "valores.png")
@@ -343,6 +346,10 @@ def calibrar(objeto, m, resolucion=256):
             mtoa.core.createOptions()
         except Exception:
             pass
+        # MtoA no exporta una malla sin shadingEngine y entonces no hornea nada
+        formas = cmds.listRelatives(t, shapes=True, noIntermediate=True, fullPath=True) or []
+        if formas and not cmds.listConnections(formas[0], type="shadingEngine"):
+            cmds.sets(t, edit=True, forceElement="initialShadingGroup")
         origen, al_reves = _generador(red, "calibrar", m)
         # cobertura: qué píxeles caen en las UV (constante 1 frente al fondo 0)
         uno = cmds.shadingNode("aiRange", asUtility=True, name="CP_calibrar_uno")

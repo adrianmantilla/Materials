@@ -99,7 +99,7 @@ def _pruebas(cmds, salida):
         cmds.connectAttr(n + ".outColor", plano + ".color", force=True)
         ruta = f0.render(cmds, camara, salida, "fase1_senal_" + nombre)
         comprobar(ruta is not None, "render de la señal {}".format(nombre))
-    cmds.delete(grupo)
+    cmds.delete(grupo)   # el bidón se queda sin material: calibrar tiene que arreglárselas
 
     print("\n1. Montar la red")
     pila = pila_bidon(cp)
