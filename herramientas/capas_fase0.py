@@ -318,6 +318,10 @@ def crear_pila(cmds, mascaras):
             poner(cmds, nodo, "enable{}".format(i), True)
             poner(cmds, nodo, "name{}".format(i), nombre, type="string")
         poner(cmds, color, "input{}".format(i), *c, type="double3")
+        # Lección de la sonda: aunque Maya diga que inputNA vale 1, si no se pone a mano
+        # MtoA no lo exporta y la operación «over» no deja ver la capa.
+        poner(cmds, color, "input{}A".format(i), 1.0)
+        enum(cmds, color, "operation{}".format(i), "over")
         poner(cmds, rug, "input{}".format(i), r)
         poner(cmds, metal, "input{}".format(i), m)
         if mascara:
@@ -373,23 +377,39 @@ def prueba_red(cmds, bidon, camara, salida):
     asignar(cmds, bidon, mat)
     ruta = render(cmds, camara, salida, "1_vivo")
     ok = comprobar(ruta is not None, "Arnold renderiza la red de capas")
-    if ok:
-        d, media = desviacion(ruta)
-        comprobar(d > 8, "el render no es un color plano (desviación {:.1f})".format(d))
-    # solo la capa de pintura, sin máscaras: tiene que ser casi todo rojo
-    for i in (3, 4):
-        poner(cmds, canales["color_base"][0], "enable{}".format(i), False)
-    ruta_pintura = render(cmds, camara, salida, "1_solo_acero_y_pintura")
-    for i in (3, 4):
-        poner(cmds, canales["color_base"][0], "enable{}".format(i), True)
-    informe["pruebas"]["red"] = {"vivo": ruta, "solo_acero_y_pintura": ruta_pintura}
+    nodos = [canales[c][0] for c in ("color_base", "rugosidad", "metal")]
+
+    def solo(capas_encendidas, nombre):
+        for nodo in nodos:
+            for i in range(1, len(CAPAS) + 1):
+                poner(cmds, nodo, "enable{}".format(i), i in capas_encendidas)
+        r = render(cmds, camara, salida, nombre)
+        for nodo in nodos:
+            for i in range(1, len(CAPAS) + 1):
+                poner(cmds, nodo, "enable{}".format(i), True)
+        return r
+
+    ruta_acero = solo({1}, "1_solo_acero")
+    ruta_pintura = solo({1, 2}, "1_acero_y_pintura")
+    if ok and ruta_acero and ruta_pintura:
+        d_pintura = diferencia_media(ruta_acero, ruta_pintura)
+        d_resto = diferencia_media(ruta_pintura, ruta)
+        informe["pruebas"]["diferencia_capas"] = {"pintura_sobre_acero": round(d_pintura, 2),
+                                                  "oxido_y_polvo_sobre_pintura": round(d_resto, 2)}
+        comprobar(d_pintura > 5.0, "la capa de pintura se ve sobre el acero (diferencia {:.2f})".format(d_pintura))
+        comprobar(d_resto > 2.0, "el óxido y el polvo se ven sobre la pintura (diferencia {:.2f})".format(d_resto))
+        rgb, _, _ = pixeles_png(ruta_pintura)
+        rojos = sum(1 for r, g, b in rgb if r > g * 1.6 and r > 30) / float(len(rgb))
+        comprobar(rojos > 0.05, "hay pintura roja en la imagen ({:.0%} de píxeles)".format(rojos))
+    informe["pruebas"]["red"] = {"vivo": ruta, "solo_acero": ruta_acero, "acero_y_pintura": ruta_pintura}
     return mascaras, canales, mat
 
 
 def prueba_horneado_pila(cmds, bidon, canales, salida):
     print("\n2. Horneado de la pila por canal (aiFlat de sustitución)")
     resultado = {}
-    for res in (1024, 2048, 4096):
+    resoluciones = [int(r) for r in os.environ.get("CAPAS_RES", "1024,2048,4096").split(",")]
+    for res in resoluciones:
         exr, seg = hornear(cmds, bidon, salida, canales["color_base"][0] + ".outColor", "rgb", res,
                            "color_base")
         informe["tiempos"]["hornear_color_{}".format(res)] = seg
@@ -404,6 +424,10 @@ def prueba_horneado_pila(cmds, bidon, canales, salida):
     for nombre, exr in resultado.items():
         if exr:
             exr_a_png(exr, os.path.join(salida, "2_" + nombre + ".png"))
+    png = os.path.join(salida, "2_color_base_1024.png")
+    if os.path.exists(png):
+        d, _ = desviacion(png)
+        comprobar(d > 10, "la textura de color horneada tiene las capas, no es plana (desviación {:.1f})".format(d))
     # la red sigue igual después de hornear
     conexiones = cmds.listConnections("CP_bidon_vivo.baseColor", source=True) or []
     comprobar("CP_color_base" in conexiones, "la red del material vivo no se ha tocado al hornear")
