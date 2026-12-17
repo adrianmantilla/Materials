@@ -84,9 +84,9 @@
      "ruido_borde": 0.6
     },
     "nombre": "Óxido",
-    "opacidad": 1.0,
+    "opacidad": 0.85,
     "valores": {
-     "color_base": "#7a4a2f",
+     "color_base": "#5a3a28",
      "metal": 0.0,
      "rugosidad": 0.85
     },

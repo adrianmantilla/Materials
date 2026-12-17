@@ -16,7 +16,7 @@
     "nombre": "Madera",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#8a5a30",
+     "color_base": "#9b6533",
      "metal": 0.0,
      "rugosidad": 0.6
     },
@@ -51,7 +51,7 @@
     "nombre": "Barniz",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#6e4220",
+     "color_base": "#7b4a22",
      "metal": 0.0,
      "rugosidad": 0.18
     },

@@ -35,23 +35,23 @@
     ],
     "id": "c2",
     "mascara": {
-     "cantidad": 0.9,
+     "cantidad": 0.2,
      "contraste": 0.0,
-     "dureza": 0.9,
-     "escala": 2.5,
-     "escala_ruido": 4.0,
-     "generador": "ruido",
-     "invertir": false,
+     "dureza": 0.8,
+     "escala_ruido": 6.0,
+     "generador": "bordes",
+     "invertir": true,
      "nivel": [
       0.0,
       1.0
      ],
-     "ruido_borde": 0.4
+     "radio": 2.5,
+     "ruido_borde": 0.8
     },
     "nombre": "Pintura blanca",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#e6e1d6",
+     "color_base": "#ddd8cc",
      "metal": 0.0,
      "rugosidad": 0.55
     },
@@ -70,20 +70,20 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.09,
+     "cantidad": 0.06,
      "contraste": 0.0,
-     "dureza": 0.6,
-     "escala_ruido": 2.0,
-     "generador": "bordes",
+     "dureza": 0.9,
+     "escala": 4.0,
+     "escala_ruido": 4.0,
+     "generador": "ruido",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
-     "radio": 2.5,
-     "ruido_borde": 0.6
+     "ruido_borde": 0.4
     },
-    "nombre": "Cantos sin pintura",
+    "nombre": "Saltados sueltos",
     "opacidad": 1.0,
     "valores": {
      "color_base": "#7a6650",

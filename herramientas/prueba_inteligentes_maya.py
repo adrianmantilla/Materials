@@ -76,7 +76,7 @@ def hoja(f0, rutas, columnas, lado, salida):
     return salida
 
 
-def encuadrar(cmds, camara, caja, margen=1.15):
+def encuadrar(cmds, camara, caja, margen=1.25):
     """Acerca la cámara (sin girarla) hasta que la esfera que envuelve la caja llena el cuadro."""
     import math
     centro = [(caja[i] + caja[i + 3]) * 0.5 for i in range(3)]

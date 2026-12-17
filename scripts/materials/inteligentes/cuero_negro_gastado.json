@@ -16,12 +16,12 @@
     "nombre": "Cuero negro",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#261d18",
+     "color_base": "#2b1f19",
      "metal": 0.0,
-     "rugosidad": 0.42
+     "rugosidad": 0.5
     },
     "variacion": {
-     "color": 0.12,
+     "color": 0.15,
      "escala": 2.0,
      "rugosidad": 0.3
     },
@@ -51,7 +51,7 @@
     "nombre": "Roces",
     "opacidad": 1.0,
     "valores": {
-     "color_base": "#6a5546",
+     "color_base": "#7a604c",
      "metal": 0.0,
      "rugosidad": 0.65
     },
