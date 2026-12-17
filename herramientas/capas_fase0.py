@@ -253,6 +253,16 @@ def asignar(cmds, objeto, material):
 
 # ---------------------------------------------------------------- 1. red de capas
 
+def acotar(cmds, origen, nombre):
+    """Máscara entre 0 y 1. aiRange no acota: con mix > 1 las capas se extrapolan (sonda 3, caso 12)."""
+    c = cmds.shadingNode("aiClamp", asUtility=True, name=nombre)
+    enum(cmds, c, "mode", "scalar")
+    poner(cmds, c, "min", 0.0)
+    poner(cmds, c, "max", 1.0)
+    conectar(cmds, origen, c + ".input")
+    return c
+
+
 def crear_mascaras(cmds):
     """Los tres generadores de máscara del bidón, cada uno pasando por un aiRange."""
     m = {}
@@ -264,7 +274,7 @@ def crear_mascaras(cmds):
     conectar(cmds, curv + ".outColor", bordes + ".input")
     poner(cmds, bordes, "inputMin", 0.15)
     poner(cmds, bordes, "inputMax", 0.45)
-    m["bordes"] = (curv, bordes)
+    m["bordes"] = (curv, acotar(cmds, bordes + ".outColor", "acotar_bordes"))
 
     ao = cmds.shadingNode("aiAmbientOcclusion", asUtility=True, name="gen_huecos")
     poner(cmds, ao, "falloff", 0.6)
@@ -277,7 +287,7 @@ def crear_mascaras(cmds):
     poner(cmds, huecos, "inputMax", 0.95)
     poner(cmds, huecos, "outputMin", 1.0)
     poner(cmds, huecos, "outputMax", 0.0)
-    m["huecos"] = (ao, huecos)
+    m["huecos"] = (ao, acotar(cmds, huecos + ".outColor", "acotar_huecos"))
 
     estado = cmds.shadingNode("aiStateVector", asUtility=True, name="gen_direccion")
     enum(cmds, estado, "variable", "N")
@@ -287,7 +297,7 @@ def crear_mascaras(cmds):
     conectar(cmds, estado + ".outValueY", arriba + ".inputB")
     poner(cmds, arriba, "inputMin", 0.6)
     poner(cmds, arriba, "inputMax", 0.95)
-    m["arriba"] = (estado, arriba)
+    m["arriba"] = (estado, acotar(cmds, arriba + ".outColor", "acotar_arriba"))
     return m
 
 
@@ -321,7 +331,9 @@ def crear_pila(cmds, mascaras):
         # Lección de la sonda: aunque Maya diga que inputNA vale 1, si no se pone a mano
         # MtoA no lo exporta y la operación «over» no deja ver la capa.
         poner(cmds, color, "input{}A".format(i), 1.0)
-        enum(cmds, color, "operation{}".format(i), "over")
+        # Sondas 1-3: «over» no deja ver la capa en MtoA 5.6; «overwrite» mezcla
+        # exactamente como lerp(debajo, capa, mix), igual que aiLayerFloat.
+        enum(cmds, color, "operation{}".format(i), "overwrite")
         poner(cmds, rug, "input{}".format(i), r)
         poner(cmds, metal, "input{}".format(i), m)
         if mascara:
