@@ -39,7 +39,7 @@ def pila_bidon(cp, oxido=0.12, con_polvo=True):
                   mascara=cp.nueva_mascara("bordes", cantidad=0.08, dureza=0.6, invertir=True, ruido_borde=0.5,
                                            escala_ruido=3.0))
     cp.nueva_capa(p, "Óxido", {"color_base": "#6b2c12", "rugosidad": 0.85, "metal": 0.0},
-                  mascara=cp.nueva_mascara("huecos", radio=6.0, cantidad=oxido, dureza=0.3, ruido_borde=0.4,
+                  mascara=cp.nueva_mascara("huecos", radio=6.0, cantidad=oxido, dureza=0.5, ruido_borde=0.6,
                                            escala_ruido=5.0))
     if con_polvo:
         cp.nueva_capa(p, "Polvo", {"color_base": "#a39680", "rugosidad": 0.95, "metal": 0.0},
@@ -149,7 +149,12 @@ def _pruebas(cmds, salida):
             difs[b] = round(f0.diferencia_media(rutas[a], rutas[b]), 2)
         datos["diferencia_por_capa"] = difs
         comprobar(difs["b_pintura"] > 5.0, "la pintura se ve sobre el acero ({})".format(difs["b_pintura"]))
-        comprobar(difs["c_oxido"] > 1.0, "el óxido se ve en los huecos ({})".format(difs["c_oxido"]))
+        a, _, _ = f0.pixeles_png(rutas["b_pintura"])
+        b, _, _ = f0.pixeles_png(rutas["c_oxido"])
+        cambiados = sum(1 for pa, pb in zip(a, b) if max(abs(x - y) for x, y in zip(pa, pb)) > 15) / float(len(a))
+        datos["oxido_pixeles_cambiados"] = round(cambiados, 4)
+        comprobar(cambiados > 0.004, "el óxido se ve en los huecos ({:.2%} de píxeles cambian claramente)".format(
+            cambiados))
         comprobar(difs["d_polvo"] > 0.5, "el polvo se ve arriba ({})".format(difs["d_polvo"]))
         rgb, _, _ = f0.pixeles_png(rutas["b_pintura"])
         rojos = sum(1 for r, g, b in rgb if r > g * 1.6 and r > 30) / float(len(rgb))

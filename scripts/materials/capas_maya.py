@@ -157,7 +157,7 @@ def _generador(red, capa_id, m):
         n = red.utilidad("aiAmbientOcclusion", suf)
         cmds.setAttr(n + ".farClip", m["radio"])
         cmds.setAttr(n + ".falloff", 0.5)
-        cmds.setAttr(n + ".samples", 6)
+        cmds.setAttr(n + ".samples", 12)   # con 6 la AO es ruidosa y la calibración coge el ruido
         return n + ".outColorR", "uno_menos"
     if g in ("direccion", "altura"):
         n = red.utilidad("aiStateVector", suf)
@@ -186,14 +186,15 @@ def _umbrales_senal(m):
     g = m["generador"]
     if g == "altura":
         # señal útil = -altura: 1 en «desde» (abajo) y 0 en «hasta»
-        return -m["hasta"], -m["desde"], (m["hasta"] - m["desde"]) * 0.25
+        return -m["hasta"], -m["desde"], (m["hasta"] - m["desde"]) * 0.25, None
     p = cp.percentiles_validos(m)
     if p:
         lo, hi = cp.umbrales_calibrados(m.get("cantidad", 0.5), m.get("dureza", 0.5), p)
-        amplitud = max(p[95] - p[5], hi - lo, 1e-3) * 0.5
-        return lo, hi, amplitud
+        cerca = min(cp.cerca_del_borde(m.get("cantidad", 0.5), p), lo - 1e-4)
+        amplitud = max(hi - cerca, 1e-3)
+        return lo, hi, amplitud, cerca
     lo, hi = cp.umbrales(m.get("cantidad", 0.5), m.get("dureza", 0.5))
-    return lo, hi, hi - lo + 0.2
+    return lo, hi, hi - lo + 0.2, None
 
 
 def _senal(red, capa_id, m):
@@ -201,12 +202,14 @@ def _senal(red, capa_id, m):
     g = m["generador"]
     suf = capa_id + "_" + g
     origen, al_reves = _generador(red, capa_id, m)
-    lo, hi, amplitud = _umbrales_senal(m)
+    lo, hi, amplitud, cerca = _umbrales_senal(m)
     # Pasar los umbrales de la señal útil al espacio crudo e invertir la salida
     if al_reves == "uno_menos":
         lo, hi = 1.0 - hi, 1.0 - lo
+        cerca = None if cerca is None else 1.0 - cerca
     elif al_reves == "negativo":
         lo, hi = -hi, -lo
+        cerca = None if cerca is None else -cerca
 
     # ruido de borde: suma ruido a la señal cruda antes del umbral
     if m.get("ruido_borde", 0.0) > 0.0 and g != "ruido":
@@ -218,12 +221,35 @@ def _senal(red, capa_id, m):
         f = m["ruido_borde"] * amplitud
         centrado = red.utilidad("aiRange", suf + "_ruido_centrado")
         cmds.connectAttr(ruido + ".outColor", centrado + ".input")
-        cmds.setAttr(centrado + ".outputMin", -f)
-        cmds.setAttr(centrado + ".outputMax", f)
+        cmds.setAttr(centrado + ".outputMin", -abs(f))
+        cmds.setAttr(centrado + ".outputMax", abs(f))
+        termino = centrado + ".outColor"
+        if cerca is not None:
+            # el ruido solo actúa cerca del borde de la máscara: 0 lejos, 1 ya en el corte
+            zona = red.utilidad("aiRange", suf + "_ruido_zona")
+            for c in "RGB":
+                cmds.connectAttr(origen, zona + ".input" + c)
+            if al_reves:   # en crudo la señal útil crece hacia abajo: rango al revés
+                cmds.setAttr(zona + ".inputMin", hi)
+                cmds.setAttr(zona + ".inputMax", cerca)
+                cmds.setAttr(zona + ".outputMin", 1.0)
+                cmds.setAttr(zona + ".outputMax", 0.0)
+            else:
+                cmds.setAttr(zona + ".inputMin", cerca)
+                cmds.setAttr(zona + ".inputMax", lo)
+            zona_acotada = red.utilidad("aiClamp", suf + "_ruido_zona_acotada")
+            _enum(zona_acotada, "mode", "scalar")
+            cmds.setAttr(zona_acotada + ".min", 0.0)
+            cmds.setAttr(zona_acotada + ".max", 1.0)
+            cmds.connectAttr(zona + ".outColor", zona_acotada + ".input")
+            producto = red.utilidad("aiMultiply", suf + "_ruido_por_zona")
+            cmds.connectAttr(termino, producto + ".input1")
+            cmds.connectAttr(zona_acotada + ".outColor", producto + ".input2")
+            termino = producto + ".outColor"
         suma = red.utilidad("aiAdd", suf + "_ruido_suma")
         for c in "RGB":
             cmds.connectAttr(origen, suma + ".input1" + c)
-        cmds.connectAttr(centrado + ".outColor", suma + ".input2")
+        cmds.connectAttr(termino, suma + ".input2")
         origen = suma + ".outColorR"
 
     rango = red.utilidad("aiRange", suf + "_rango")

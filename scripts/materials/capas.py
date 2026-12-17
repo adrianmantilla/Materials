@@ -328,15 +328,26 @@ def umbrales_calibrados(cantidad, dureza, p):
         return p[100] + rango, p[100] + 2 * rango
     if cantidad >= 1.0:
         return p[0] - 2 * rango, p[0] - rango
-    ancho = 0.02 + 0.3 * (1.0 - dureza)
+    # franja de transición en fracción de superficie: estrecha, porque las señales de
+    # Arnold tienen colas largas (AO del bidón: p80 0,008, p95 0,06, máx 0,5) y una franja
+    # ancha reparte la máscara por todo el objeto como una nube tenue (prueba del 17-dic)
+    ancho = 0.005 + 0.06 * (1.0 - dureza)
     corte = 1.0 - cantidad
     lo = _interpolar(p, corte - ancho / 2.0)
     hi = _interpolar(p, corte + ancho / 2.0)
     minimo = rango * 0.01
     if hi - lo < minimo:
-        centro = (lo + hi) / 2.0
-        lo, hi = centro - minimo / 2.0, centro + minimo / 2.0
+        # se ensancha hacia arriba: si muchos píxeles valen justo «lo» (p. ej. 0 en una
+        # cara lisa), quedan fuera de la máscara en vez de a medias
+        hi = lo + minimo
     return lo, hi
+
+
+def cerca_del_borde(cantidad, p, franja=0.08):
+    """Valor de la señal a partir del cual se aplica el ruido de borde: la franja de
+    superficie justo por debajo del corte. Más abajo el ruido no hace nada (sin motas
+    sueltas por todo el objeto)."""
+    return _interpolar(p, 1.0 - _acotar(cantidad) - franja)
 
 
 def clave_calibracion(mascara, vertices, caja, escala):
