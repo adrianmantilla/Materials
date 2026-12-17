@@ -22,6 +22,7 @@ DEFECTOS = {
     "ultima_carpeta_texturas": "",
     "carpeta_motivos": "",          # además de <preferencias>/materials/motivos
     "resolucion_motivos": "1k",
+    "capas": False,                 # pestaña Capas (en pruebas: apagada por defecto)
 }
 
 

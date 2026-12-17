@@ -30,6 +30,7 @@ from materials import capas as cp
 
 ATTR_PILA = "materialsCapas"
 ATTR_RED = "materialsCapasRed"
+ATTR_ANTES = "materialsCapasAntes"   # UUID del shadingEngine que tenía el objeto antes de las capas
 PREFIJO = "CP_"
 OPERACION = "overwrite"
 INDICE_N = None  # se calcula la primera vez (índice de «N» en aiStateVector.variable)
@@ -135,6 +136,58 @@ def _guardar_red(objeto, nodos):
         cmds.addAttr(t, longName=ATTR_RED, dataType="string")
     uuids = cmds.ls(nodos, uuid=True) or []
     cmds.setAttr(t + "." + ATTR_RED, json.dumps(uuids), type="string")
+
+
+def _grupos_de(objeto):
+    formas = cmds.listRelatives(objeto, shapes=True, noIntermediate=True, fullPath=True) or []
+    if not formas:
+        return []
+    grupos = []
+    for g in cmds.listConnections(formas, type="shadingEngine") or []:
+        if g not in grupos:
+            grupos.append(g)
+    return grupos
+
+
+def _recordar_material(objeto, red):
+    """Guarda el material que tenía el objeto la primera vez que recibe capas."""
+    t = _transform(objeto)
+    if cmds.attributeQuery(ATTR_ANTES, node=t, exists=True):
+        return
+    propios = set(red)
+    grupos = [g for g in _grupos_de(t) if g not in propios]
+    cmds.addAttr(t, longName=ATTR_ANTES, dataType="string")
+    uuid = (cmds.ls(grupos[0], uuid=True) or [""])[0] if grupos else ""
+    cmds.setAttr(t + "." + ATTR_ANTES, uuid, type="string")
+
+
+def material_anterior(objeto):
+    """shadingEngine que tenía el objeto antes de las capas (si sigue existiendo)."""
+    t = _transform(objeto)
+    if not cmds.attributeQuery(ATTR_ANTES, node=t, exists=True):
+        return None
+    uuid = cmds.getAttr(t + "." + ATTR_ANTES) or ""
+    nodos = cmds.ls(uuid) if uuid else []
+    return nodos[0] if nodos and cmds.nodeType(nodos[0]) == "shadingEngine" else None
+
+
+def quitar(objeto):
+    """Borra la red y la pila del objeto y le devuelve su material de antes (o el gris de
+    Maya). Un solo paso de deshacer. Devuelve True si había algo que quitar."""
+    t = _transform(objeto)
+    if not tiene_capas(t) and not red_de(t):
+        return False
+    cmds.undoInfo(openChunk=True, chunkName="Materials: quitar capas")
+    try:
+        antes = material_anterior(t)
+        borrar_red(t)
+        cmds.sets(t, edit=True, forceElement=antes or "initialShadingGroup")
+        for atributo in (ATTR_PILA, ATTR_RED, ATTR_ANTES):
+            if cmds.attributeQuery(atributo, node=t, exists=True):
+                cmds.deleteAttr(t + "." + atributo)
+        return True
+    finally:
+        cmds.undoInfo(closeChunk=True)
 
 
 # ---------------------------------------------------------------- máscaras
@@ -366,6 +419,10 @@ def calibrar(objeto, m, resolucion=256):
     seleccion = cmds.ls(selection=True, long=True) or []
     carpeta = tempfile.mkdtemp(prefix="materials_capas_")
     red = _Red(t)
+    # los nodos temporales no deben llegar a la lista de Ctrl+Z (si no, deshacer los resucita)
+    grabando = cmds.undoInfo(query=True, state=True)
+    if grabando:
+        cmds.undoInfo(stateWithoutFlush=False)
     try:
         try:
             import mtoa.core
@@ -400,6 +457,8 @@ def calibrar(objeto, m, resolucion=256):
             cmds.select(seleccion, replace=True)
         else:
             cmds.select(clear=True)
+        if grabando:
+            cmds.undoInfo(stateWithoutFlush=True)
 
 
 def calibrar_pila(objeto, pila, forzar=False):
@@ -513,6 +572,7 @@ def compilar(objeto, pila=None, calibrar=True):
     cmds.undoInfo(openChunk=True, chunkName="Materials: capas")
     try:
         guardar_pila(t, pila)
+        _recordar_material(t, red_de(t))
         borrar_red(t)
         red = _Red(t)
         material = cmds.shadingNode("openPBRSurface", asShader=True, name=red.base)

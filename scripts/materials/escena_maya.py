@@ -18,6 +18,8 @@ import sys
 
 from maya import cmds, mel
 
+from materials import capas as cp
+from materials import capas_maya as cm
 from materials import color as col
 from materials import intercambio as ic
 from materials import motivo_maya as mm
@@ -402,6 +404,35 @@ class ServiciosMaya(object):
         if ctrl:
             cmds.select(ctrl, replace=True)
         return ctrl
+
+    # --- Capas ----------------------------------------------------------------------------
+
+    def capas_objeto_seleccionado(self):
+        objetos = self.objetos_seleccionados()
+        return objetos[0] if objetos else None
+
+    def existe_objeto(self, objeto):
+        return bool(objeto) and cmds.objExists(objeto)
+
+    def capas_leer(self, objeto):
+        if not self.existe_objeto(objeto):
+            return None
+        return cm.leer_pila(objeto)
+
+    def capas_compilar(self, objeto, pila, forzar_calibracion=False):
+        """Guarda la pila en el objeto y rehace su red (calibra las máscaras que lo necesitan;
+        con ``forzar_calibracion``, todas). Devuelve el material."""
+        if not self.existe_objeto(objeto):
+            return None
+        pila = cp.normalizar(pila)
+        if forzar_calibracion:
+            cm.calibrar_pila(objeto, pila, forzar=True)
+        return cm.compilar(objeto, pila)
+
+    def capas_quitar(self, objeto):
+        if not self.existe_objeto(objeto):
+            return False
+        return cm.quitar(objeto)
 
     def receta_de(self, material):
         """Receta con los valores de un Standard Surface, aiStandardSurface, Lambert... (o de un OpenPBR)."""
