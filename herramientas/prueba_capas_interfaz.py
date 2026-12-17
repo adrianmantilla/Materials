@@ -148,10 +148,10 @@ def main():
     receta("Pintura de coche roja")
     p.anadir_receta()
     generador("bordes")
-    p.d_cantidad.cambiado.emit(10.0)
-    p.d_dureza.cambiado.emit(0.6)
+    p.d_cantidad.caja.setValue(10.0)
+    p.d_dureza.caja.setValue(0.6)
     p.casilla_invertir.setChecked(True)
-    p.d_ruido_borde.cambiado.emit(0.5)
+    p.d_ruido_borde.caja.setValue(0.5)
     eventos()
     compilar("2 capas, calibra bordes")
     pila = cm.leer_pila(bidon)
@@ -159,7 +159,7 @@ def main():
     comprobar(m and m["generador"] == "bordes" and m["invertir"] and abs(m["cantidad"] - 0.10) < 1e-6,
               "máscara de la pintura guardada en el objeto")
     comprobar(bool((m or {}).get("calibracion")), "máscara de bordes calibrada")
-    p.d_cantidad.cambiado.emit(14.0)
+    p.d_cantidad.caja.setValue(14.0)
     compilar("cambiar cantidad (sin recalibrar)")
     comprobar(datos["tiempos"]["cambiar cantidad (sin recalibrar)"] < 1.0, "cambiar la cantidad no recalibra")
 
@@ -168,8 +168,8 @@ def main():
     p.anadir_receta()
     generador("huecos")
     p.caja_radio.setValue(6.0)
-    p.d_cantidad.cambiado.emit(12.0)
-    p.d_ruido_borde.cambiado.emit(0.6)
+    p.d_cantidad.caja.setValue(12.0)
+    p.d_ruido_borde.caja.setValue(0.6)
     eventos()
     compilar("3 capas, calibra huecos")
 
@@ -178,7 +178,7 @@ def main():
     p.anadir_receta()
     generador("direccion")
     p.combo_eje.setCurrentIndex(p.combo_eje.findData("+Y"))
-    p.d_cantidad.cambiado.emit(25.0)
+    p.d_cantidad.caja.setValue(25.0)
     p.casillas_canal["metal"].setChecked(False)
     p.campo_nombre.setText("Polvo")
     p.campo_nombre.editingFinished.emit()
@@ -219,11 +219,11 @@ def main():
     # --- 5. deslizadores en vivo: muchos cambios = una recompilación ---
     log("\n2. Cambios en vivo")
     for valor in (0.2, 0.4, 0.6, 0.8):
-        p.d_rugosidad.cambiado.emit(valor)
+        p.d_rugosidad.caja.setValue(valor)
     comprobar(p._compilar_t.isActive(), "los cambios esperan a la pausa")
     compilar("cambiar rugosidad")
     comprobar(abs(cm.leer_pila(bidon)["capas"][3]["valores"]["rugosidad"] - 0.8) < 1e-6, "rugosidad nueva en el objeto")
-    p.boton_color.cambiado.emit("#c8b89a")
+    p.boton_color._en_vivo("#c8b89a")
     compilar("cambiar color")
 
     # ocultar el óxido con la casilla y volver a enseñarlo

@@ -185,8 +185,12 @@ def _pruebas(cmds, salida):
     print("\n5. Renombrar el objeto")
     nuevo = cmds.rename(bidon, "bidon_renombrado")
     viejos = set(cm.red_de(nuevo))
+    uuid_material = cmds.ls(cm.material_de(nuevo), uuid=True)
+    viejos = {n for n in viejos if cmds.nodeType(n) not in ("openPBRSurface", "shadingEngine")}
     cm.compilar(nuevo)
     comprobar(not any(cmds.objExists(n) for n in viejos), "la red vieja se borra aunque el objeto cambie de nombre")
+    comprobar(uuid_material == cmds.ls(cm.material_de(nuevo), uuid=True),
+              "el material se conserva (mismo nodo) entre compilaciones")
     comprobar(cmds.objExists("CP_bidon_renombrado"), "la red nueva lleva el nombre nuevo")
     bidon = cmds.rename(nuevo, "bidon")
     cm.compilar(bidon)

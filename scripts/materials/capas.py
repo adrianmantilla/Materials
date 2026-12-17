@@ -56,6 +56,8 @@ EJES = ("+X", "-X", "+Y", "-Y", "+Z", "-Z")
 # Generadores cuya señal depende de la forma: se calibran (percentiles horneados) para que
 # «cantidad» sea la fracción de superficie cubierta en cualquier objeto.
 CALIBRABLES = ("bordes", "huecos", "ruido")
+# Sube al cambiar cómo se calcula la señal de un generador: invalida calibraciones viejas.
+VERSION_SENAL = {"huecos": 2}
 FILTROS_DEFECTO = {"invertir": False, "ruido_borde": 0.0, "escala_ruido": 4.0, "nivel": [0.0, 1.0],
                    "contraste": 0.0}
 
@@ -379,6 +381,6 @@ def clave_calibracion(mascara, vertices, caja, escala):
     """Texto que cambia si cambia algo que mueve la señal del generador."""
     g = mascara["generador"]
     parametro = mascara.get("radio", mascara.get("escala", 0.0))
-    return "{}|{:.3f}|{}|{}|{}".format(g, float(parametro), int(vertices),
+    return "{}{}|{:.3f}|{}|{}|{}".format(g, VERSION_SENAL.get(g, ""), float(parametro), int(vertices),
                                        ",".join("{:.1f}".format(v) for v in caja),
                                        ",".join("{:.3f}".format(v) for v in escala))

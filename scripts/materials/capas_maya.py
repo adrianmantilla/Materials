@@ -207,11 +207,25 @@ def _generador(red, capa_id, m):
         cmds.setAttr(n + ".samples", 6)
         return n + ".outColorR", None
     if g == "huecos":
+        # oclusión (1 - AO: rincones grandes, tapas hundidas) + curvatura cóncava (ranuras y
+        # aristas hacia dentro). Solo con AO el óxido se iba entero a la tapa del bidón y no
+        # llegaba a las ranuras junto a los aros (prueba del 17-dic).
         n = red.utilidad("aiAmbientOcclusion", suf)
         cmds.setAttr(n + ".farClip", m["radio"])
         cmds.setAttr(n + ".falloff", 0.5)
         cmds.setAttr(n + ".samples", 12)   # con 6 la AO es ruidosa y la calibración coge el ruido
-        return n + ".outColorR", "uno_menos"
+        oclusion = red.utilidad("aiRange", suf + "_oclusion")
+        cmds.connectAttr(n + ".outColor", oclusion + ".input")
+        cmds.setAttr(oclusion + ".outputMin", 1.0)
+        cmds.setAttr(oclusion + ".outputMax", 0.0)
+        concava = red.utilidad("aiCurvature", suf + "_concava")
+        _enum(concava, "output", "concave")
+        cmds.setAttr(concava + ".radius", min(max(m["radio"] * 0.5, 0.5), 5.0))
+        cmds.setAttr(concava + ".samples", 6)
+        suma = red.utilidad("aiAdd", suf + "_senal")
+        cmds.connectAttr(oclusion + ".outColor", suma + ".input1")
+        cmds.connectAttr(concava + ".outColor", suma + ".input2")
+        return suma + ".outColorR", None
     if g in ("direccion", "altura"):
         n = red.utilidad("aiStateVector", suf)
         nombres = [x.split("=")[0] for x in cmds.attributeQuery("variable", node=n, listEnum=True)[0].split(":")]
@@ -572,10 +586,21 @@ def compilar(objeto, pila=None, calibrar=True):
     cmds.undoInfo(openChunk=True, chunkName="Materials: capas")
     try:
         guardar_pila(t, pila)
-        _recordar_material(t, red_de(t))
-        borrar_red(t)
+        anteriores = red_de(t)
+        _recordar_material(t, anteriores)
+        # El material y su shadingEngine se conservan entre compilaciones: el visor (VP2) y el
+        # IPR siguen enlazados al mismo material y solo cambian los nodos de capas. Borrar y
+        # recrear el shadingEngine con Ctrl+Z de por medio tumbaba Maya (prueba del 17-dic).
+        material = next((n for n in anteriores if cmds.nodeType(n) == "openPBRSurface"), None)
+        grupo = next((n for n in anteriores if cmds.nodeType(n) == "shadingEngine"), None)
+        otros = [n for n in anteriores if n not in (material, grupo)]
+        if otros:
+            cmds.delete(otros)
         red = _Red(t)
-        material = cmds.shadingNode("openPBRSurface", asShader=True, name=red.base)
+        if material is None:
+            material = cmds.shadingNode("openPBRSurface", asShader=True, name=red.base)
+        elif material.split("|")[-1] != red.base and not cmds.objExists(red.base):
+            material = cmds.rename(material, red.base)   # el objeto cambió de nombre
         red.nodos.append(material)
         mascaras = {}
         for capa in pila["capas"]:
@@ -585,10 +610,15 @@ def compilar(objeto, pila=None, calibrar=True):
             salida = _canal(red, pila, canal, mascaras)
             atributo = cp.CANALES[canal][1]
             cmds.connectAttr(salida, "{}.{}".format(material, atributo), force=True)
-        grupo = cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name=red.base + "SG")
+        if grupo is None:
+            grupo = cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name=red.base + "SG")
+        elif grupo != red.base + "SG" and not cmds.objExists(red.base + "SG"):
+            grupo = cmds.rename(grupo, red.base + "SG")
         red.nodos.append(grupo)
-        cmds.connectAttr(material + ".outColor", grupo + ".surfaceShader", force=True)
-        cmds.sets(t, edit=True, forceElement=grupo)
+        if (cmds.listConnections(grupo + ".surfaceShader", source=True, destination=False) or [None])[0] != material:
+            cmds.connectAttr(material + ".outColor", grupo + ".surfaceShader", force=True)
+        if grupo not in _grupos_de(t):
+            cmds.sets(t, edit=True, forceElement=grupo)
         _guardar_red(t, red.nodos)
         return material
     finally:
