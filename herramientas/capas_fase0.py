@@ -160,7 +160,7 @@ def exr_a_png(ruta_exr, ruta_png):
 def crear_bidon(cmds):
     """Bidón de 60 x 90 cm con dos aros en relieve y borde de tapa (bordes y huecos claros)."""
     bidon = cmds.polyCylinder(name="bidon", radius=30, height=90, subdivisionsX=64,
-                              subdivisionsY=18, subdivisionsZ=3)[0]
+                              subdivisionsY=45, subdivisionsZ=3)[0]
     cmds.setAttr(bidon + ".translateY", 45)
     cmds.makeIdentity(bidon, apply=True, translate=True)
     vertices = cmds.ls(bidon + ".vtx[*]", flatten=True)
@@ -169,12 +169,12 @@ def crear_bidon(cmds):
         radio = (x * x + z * z) ** 0.5
         if radio < 29.0:
             continue  # tapas
-        aro = any(abs(y - altura) < 2.6 for altura in (30.0, 60.0))
-        borde = y > 87.0 or y < 3.0
+        aro = any(abs(y - altura) < 1.5 for altura in (30.0, 60.0))
+        borde = y > 88.5 or y < 1.5
         if aro or borde:
-            factor = 1.05 if aro else 1.03
+            factor = 1.06 if aro else 1.03
             cmds.xform(v, worldSpace=True, translation=(x * factor, y, z * factor))
-    cmds.polySoftEdge(bidon, angle=40)
+    cmds.polySoftEdge(bidon, angle=20)  # aros con arista dura: la curvatura los tiene que ver
     cmds.delete(bidon, constructionHistory=True)
     return bidon
 
@@ -258,7 +258,7 @@ def crear_mascaras(cmds):
     m = {}
     curv = cmds.shadingNode("aiCurvature", asUtility=True, name="gen_bordes")
     enum(cmds, curv, "output", "convex")
-    poner(cmds, curv, "radius", 1.5)
+    poner(cmds, curv, "radius", 2.5)
     poner(cmds, curv, "samples", 6)
     bordes = cmds.shadingNode("aiRange", asUtility=True, name="filtro_bordes")
     conectar(cmds, curv + ".outColor", bordes + ".input")
