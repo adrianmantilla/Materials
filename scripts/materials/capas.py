@@ -58,6 +58,9 @@ EJES = ("+X", "-X", "+Y", "-Y", "+Z", "-Z")
 CALIBRABLES = ("bordes", "huecos", "ruido")
 # Sube al cambiar cómo se calcula la señal de un generador: invalida calibraciones viejas.
 VERSION_SENAL = {"huecos": 2}
+# Variación de una capa: manchas de ruido que aclaran y oscurecen su color y suben y bajan
+# su rugosidad (sin ella, una capa es un valor plano). Solo se guarda si alguna es > 0.
+VARIACION_DEFECTO = {"color": 0.0, "rugosidad": 0.0, "escala": 20.0}
 FILTROS_DEFECTO = {"invertir": False, "ruido_borde": 0.0, "escala_ruido": 4.0, "nivel": [0.0, 1.0],
                    "contraste": 0.0}
 
@@ -157,6 +160,23 @@ def normalizar_mascara(m):
     return salida
 
 
+def normalizar_variacion(v):
+    """Variación normalizada, o None si no varía nada."""
+    if not isinstance(v, dict):
+        return None
+    salida = {"color": _acotar(v.get("color", 0.0)), "rugosidad": _acotar(v.get("rugosidad", 0.0)),
+              "escala": _acotar(v.get("escala", VARIACION_DEFECTO["escala"]), 0.01, 10000.0)}
+    if salida["color"] <= 0.0 and salida["rugosidad"] <= 0.0:
+        return None
+    return salida
+
+
+def variacion_de(capa, canal):
+    """Cuánto varía ``canal`` en la capa (0 = plano). El metal no varía."""
+    v = capa.get("variacion") or {}
+    return float(v.get({"color_base": "color", "rugosidad": "rugosidad"}.get(canal, ""), 0.0))
+
+
 def normalizar_capa(capa):
     c = {"id": str(capa.get("id") or ""), "nombre": str(capa.get("nombre") or "Capa"),
          "visible": bool(capa.get("visible", True)), "opacidad": _acotar(capa.get("opacidad", 1.0))}
@@ -174,6 +194,9 @@ def normalizar_capa(capa):
         valores[canal] = v
     c["valores"] = valores
     c["mascara"] = normalizar_mascara(capa.get("mascara"))
+    variacion = normalizar_variacion(capa.get("variacion"))
+    if variacion:
+        c["variacion"] = variacion
     if capa.get("receta"):
         c["receta"] = str(capa["receta"])
     return c
@@ -344,11 +367,12 @@ def suelo(p):
     calibración se hornea a 8 bits (todo lo que queda por debajo de 1/255 lee 0). El render
     sí ve esa señal débil, así que un corte pegado al mínimo pinta el cuerpo a medias, con
     vetas por faceta y motas del ruido de borde (bidón del 17-dic: metal 0,18 en el cuerpo).
-    Con suelo, se exige un mínimo del 2 % de la señal fuerte (p99) y 3/255."""
+    Con suelo, se exige un mínimo del 4 % de la señal fuerte (p99) y 3/255 (con el 2 % aún
+    se veían en vivo vetas finas, una por faceta)."""
     rango = max(p[100] - p[0], 1e-4)
     base = p[0] + rango * 0.002
     if p[5] - p[0] < 1.0 / 255.0:
-        return max(base, p[0] + 0.02 * (p[99] - p[0]), p[0] + 3.0 / 255.0)
+        return max(base, p[0] + 0.04 * (p[99] - p[0]), p[0] + 3.0 / 255.0)
     return base
 
 

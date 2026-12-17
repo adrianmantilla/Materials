@@ -538,7 +538,52 @@ def _hueco(nodo, hueco, tipo, nombre, encendido=True):
         _enum(nodo, "operation{}".format(hueco), OPERACION)
 
 
-def _canal(red, pila, canal, mascaras):
+def _ruido_variacion(red, capa, ruidos):
+    """aiNoise de la variación de una capa (uno por capa, compartido por sus canales)."""
+    if capa["id"] in ruidos:
+        return ruidos[capa["id"]]
+    v = capa["variacion"]
+    n = red.utilidad("aiNoise", capa["id"] + "_variacion")
+    cmds.setAttr(n + ".octaves", 3)
+    _enum(n, "coordSpace", "object")
+    e = 1.0 / max(v["escala"], 0.01)
+    cmds.setAttr(n + ".scale", e, e, e, type="double3")
+    # cada capa con su propio dibujo de manchas
+    k = sum(ord(ch) for ch in capa["id"])
+    cmds.setAttr(n + ".offset", k * 37.13, k * 11.71, k * 5.37, type="double3")
+    ruidos[capa["id"]] = n + ".outColor"
+    return ruidos[capa["id"]]
+
+
+def _entrada_variada(red, capa, canal, valor, ruidos):
+    """Plug con el valor de la capa movido por su ruido de variación (acotado a 0..1)."""
+    tipo = cp.CANALES[canal][0]
+    v = cp.variacion_de(capa, canal)
+    ruido = _ruido_variacion(red, capa, ruidos)
+    suf = "{}_{}_variado".format(capa["id"], canal)
+    rango = red.utilidad("aiRange", suf + "_rango")
+    cmds.connectAttr(ruido, rango + ".input")
+    acot = red.utilidad("aiClamp", suf)
+    _enum(acot, "mode", "scalar")
+    cmds.setAttr(acot + ".min", 0.0)
+    cmds.setAttr(acot + ".max", 1.0)
+    if tipo == "rgb":
+        # el color se aclara y oscurece: color · (1 ± v)
+        cmds.setAttr(rango + ".outputMin", max(0.0, 1.0 - v))
+        cmds.setAttr(rango + ".outputMax", 1.0 + v)
+        mult = red.utilidad("aiMultiply", suf + "_por")
+        cmds.setAttr(mult + ".input1", *valor, type="double3")
+        cmds.connectAttr(rango + ".outColor", mult + ".input2")
+        cmds.connectAttr(mult + ".outColor", acot + ".input")
+        return acot + ".outColor"
+    # flotante: valor ± v/2
+    cmds.setAttr(rango + ".outputMin", valor - 0.5 * v)
+    cmds.setAttr(rango + ".outputMax", valor + 0.5 * v)
+    cmds.connectAttr(rango + ".outColor", acot + ".input")
+    return acot + ".outColorR"
+
+
+def _canal(red, pila, canal, mascaras, ruidos=None):
     """Cadena de nodos de capas de un canal. Devuelve el atributo de salida."""
     tipo, _, fondo = cp.CANALES[canal]
     plan = cp.plan_canal(pila, canal)
@@ -562,7 +607,14 @@ def _canal(red, pila, canal, mascaras):
             if i < len(trozo):
                 capa, valor = plan[trozo[i]]
                 _hueco(nodo, hueco, tipo, capa["nombre"])
-                _poner_valor(nodo, hueco, tipo, cp.valor_lineal(canal, valor))
+                if cp.variacion_de(capa, canal) > 0.0:
+                    entrada = _entrada_variada(red, capa, canal, cp.valor_lineal(canal, valor),
+                                               ruidos if ruidos is not None else {})
+                    cmds.connectAttr(entrada, "{}.input{}".format(nodo, hueco))
+                    if tipo == "rgb":
+                        cmds.setAttr("{}.input{}A".format(nodo, hueco), 1.0)
+                else:
+                    _poner_valor(nodo, hueco, tipo, cp.valor_lineal(canal, valor))
                 if capa["mascara"]:
                     cmds.connectAttr(mascaras[capa["id"]], "{}.mix{}".format(nodo, hueco))
                 else:
@@ -610,8 +662,9 @@ def compilar(objeto, pila=None, calibrar=True):
         for capa in pila["capas"]:
             if capa["visible"] and capa["mascara"]:
                 mascaras[capa["id"]] = _mascara(red, capa)
+        ruidos = {}
         for canal in cp.ORDEN_CANALES:
-            salida = _canal(red, pila, canal, mascaras)
+            salida = _canal(red, pila, canal, mascaras, ruidos)
             atributo = cp.CANALES[canal][1]
             cmds.connectAttr(salida, "{}.{}".format(material, atributo), force=True)
         if grupo is None:
@@ -938,3 +991,136 @@ def quitar_horneado(objeto):
         return True
     finally:
         cmds.undoInfo(closeChunk=True)
+
+
+# ---------------------------------------------------------------- miniaturas (fase 4)
+#
+# La miniatura de un material inteligente se renderiza con Arnold sobre una «muestra»
+# (un cilindro con dos aros y cantos, para que se vean bordes, huecos y la cara de arriba)
+# montada lejos de la escena, con su cámara y sus luces. Las luces de la escena se apagan
+# mientras tanto y todo (nodos y ajustes de render) se deja como estaba, fuera de Ctrl+Z.
+
+MUESTRA_LEJOS = (0.0, -200000.0, 0.0)
+
+
+def _crear_muestra(nombre):
+    """Bidón pequeño de 28 x 34 cm con dos aros en relieve y bordes de tapa, base en y = 0
+    (las UV de polyCylinder no se solapan: se puede calibrar)."""
+    t = cmds.polyCylinder(name=nombre, radius=14, height=34, subdivisionsX=48, subdivisionsY=17,
+                          subdivisionsZ=2)[0]
+    cmds.setAttr(t + ".translateY", 17)
+    cmds.makeIdentity(t, apply=True, translate=True)
+    for v in cmds.ls(t + ".vtx[*]", flatten=True):
+        x, y, z = cmds.pointPosition(v, local=True)
+        if (x * x + z * z) ** 0.5 < 13.5:
+            continue   # tapas
+        aro = any(abs(y - altura) < 0.5 for altura in (12.0, 22.0))
+        borde = y > 33.5 or y < 0.5
+        if aro or borde:
+            f = 1.06 if aro else 1.03
+            cmds.xform(v, objectSpace=True, translation=(x * f, y, z * f))
+    cmds.polySoftEdge(t, angle=20)   # aros con arista dura: la curvatura los ve
+    cmds.delete(t, constructionHistory=True)
+    return t
+
+
+def miniatura(pila, ruta, tamano=192, muestras=3):
+    """Renderiza la pila sobre la muestra y la guarda como PNG en ``ruta``. Devuelve la ruta
+    o None si Arnold no ha dado imagen. No cambia la escena ni la lista de deshacer."""
+    import glob
+    import os
+    import shutil
+    import tempfile
+    cmds.loadPlugin("mtoa", quiet=True)
+    try:
+        import mtoa.core
+        mtoa.core.createOptions()
+    except Exception:
+        pass
+    grabando = cmds.undoInfo(query=True, state=True)
+    if grabando:
+        cmds.undoInfo(stateWithoutFlush=False)
+    seleccion = cmds.ls(selection=True, long=True) or []
+    guardados = []
+
+    def poner(attr, valor, tipo=None):
+        try:
+            antes = cmds.getAttr(attr)
+            guardados.append((attr, antes, tipo))
+            if tipo:
+                cmds.setAttr(attr, valor, type=tipo)
+            else:
+                cmds.setAttr(attr, valor)
+        except Exception:
+            pass
+
+    creados = []
+    muestra = None
+    temporal = tempfile.mkdtemp(prefix="materials_miniatura_")
+    try:
+        # luces de la escena apagadas mientras se renderiza la muestra
+        for luz in cmds.ls(lights=True, long=True) + cmds.ls(type="aiSkyDomeLight", long=True) + \
+                cmds.ls(type="aiAreaLight", long=True):
+            padre = (cmds.listRelatives(luz, parent=True, fullPath=True) or [luz])[0]
+            if cmds.getAttr(padre + ".visibility"):
+                poner(padre + ".visibility", False)
+        grupo = cmds.group(empty=True, name="CP_miniatura_grp")
+        creados.append(grupo)
+        muestra = cmds.ls(cmds.parent(_crear_muestra("CP_muestra"), grupo), long=True)[0]
+        camara, forma_camara = cmds.camera(name="CP_miniatura_cam")
+        camara = cmds.ls(cmds.parent(camara, grupo), long=True)[0]
+        cmds.setAttr(camara + ".translate", 58, 52, 66, type="double3")
+        cmds.setAttr(camara + ".rotate", -22, 41, 0, type="double3")
+        cmds.setAttr(forma_camara + ".focalLength", 60)
+        cielo = cmds.shadingNode("aiSkyDomeLight", asLight=True, name="CP_miniatura_cielo")
+        cmds.parent(cielo, grupo)
+        cmds.setAttr(cielo + ".intensity", 0.7)
+        sol_forma = cmds.directionalLight(name="CP_miniatura_sol", intensity=2.2)
+        sol = cmds.listRelatives(sol_forma, parent=True, fullPath=True)[0]
+        sol = cmds.ls(cmds.parent(sol, grupo), long=True)[0]
+        cmds.setAttr(sol + ".rotate", -40, 35, 0, type="double3")
+        cmds.setAttr(grupo + ".translate", *MUESTRA_LEJOS, type="double3")
+        # una malla sin material no se exporta: la muestra recibe la pila y se compila
+        cmds.sets(muestra, edit=True, forceElement="initialShadingGroup")
+        compilar(muestra, pila, calibrar=True)
+        poner("defaultRenderGlobals.currentRenderer", "arnold", "string")
+        poner("defaultArnoldDriver.ai_translator", "png", "string")
+        prefijo = os.path.join(temporal, "miniatura")
+        poner("defaultArnoldDriver.prefix", prefijo, "string")
+        poner("defaultArnoldRenderOptions.AASamples", int(muestras))
+        poner("defaultResolution.width", int(tamano))
+        poner("defaultResolution.height", int(tamano))
+        poner("defaultResolution.deviceAspectRatio", 1.0)
+        cmds.arnoldRender(width=int(tamano), height=int(tamano), camera=camara, batch=True)
+        hechos = sorted(glob.glob(prefijo + "*.png"))
+        if not hechos:
+            return None
+        os.makedirs(os.path.dirname(os.path.abspath(ruta)), exist_ok=True)
+        shutil.move(hechos[-1], ruta)
+        return ruta
+    finally:
+        try:
+            if muestra and cmds.objExists(muestra):
+                nodos = [n for n in red_de(muestra) if cmds.objExists(n)]
+                if nodos:
+                    cmds.delete(nodos)
+        except Exception:
+            pass
+        for n in reversed(creados):
+            if cmds.objExists(n):
+                cmds.delete(n)
+        for attr, antes, tipo in reversed(guardados):
+            try:
+                if tipo:
+                    cmds.setAttr(attr, antes, type=tipo)
+                else:
+                    cmds.setAttr(attr, antes)
+            except Exception:
+                pass
+        if seleccion:
+            cmds.select(seleccion, replace=True)
+        else:
+            cmds.select(clear=True)
+        if grabando:
+            cmds.undoInfo(stateWithoutFlush=True)
+        shutil.rmtree(temporal, ignore_errors=True)

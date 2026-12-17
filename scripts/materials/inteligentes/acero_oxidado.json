@@ -1,0 +1,138 @@
+{
+ "categoria": "Metal",
+ "descripcion": "Hierro abandonado: manchas grandes de óxido y óxido oscuro en los rincones.",
+ "formato": 1,
+ "nombre": "Acero oxidado",
+ "pila": {
+  "capas": [
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c1",
+    "mascara": null,
+    "nombre": "Acero",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#7d7b78",
+     "metal": 1.0,
+     "rugosidad": 0.5
+    },
+    "variacion": {
+     "color": 0.15,
+     "escala": 4.0,
+     "rugosidad": 0.3
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.45,
+     "contraste": 0.0,
+     "dureza": 0.5,
+     "escala": 18.0,
+     "escala_ruido": 4.0,
+     "generador": "ruido",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.5
+    },
+    "nombre": "Óxido",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#8a4824",
+     "metal": 0.0,
+     "rugosidad": 0.85
+    },
+    "variacion": {
+     "color": 0.35,
+     "escala": 6.0,
+     "rugosidad": 0.2
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c3",
+    "mascara": {
+     "cantidad": 0.2,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 4.0,
+     "generador": "huecos",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 6.0,
+     "ruido_borde": 0.6
+    },
+    "nombre": "Óxido oscuro",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#4f2a17",
+     "metal": 0.0,
+     "rugosidad": 0.9
+    },
+    "variacion": {
+     "color": 0.3,
+     "escala": 4.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c4",
+    "mascara": {
+     "cantidad": 0.2,
+     "contraste": 0.0,
+     "dureza": 0.5,
+     "eje": "+Y",
+     "escala_ruido": 8.0,
+     "generador": "direccion",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.4
+    },
+    "nombre": "Polvo",
+    "opacidad": 0.85,
+    "valores": {
+     "color_base": "#a89a80",
+     "metal": 0.0,
+     "rugosidad": 0.92
+    },
+    "variacion": {
+     "color": 0.2,
+     "escala": 10.0,
+     "rugosidad": 0.0
+    },
+    "visible": true
+   }
+  ],
+  "formato": 1
+ },
+ "tipo": "materials_capas_inteligente"
+}

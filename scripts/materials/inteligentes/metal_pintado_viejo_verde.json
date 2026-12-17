@@ -1,0 +1,172 @@
+{
+ "categoria": "Metal",
+ "descripcion": "Verde militar gastado: taquillas, cajas de munición, maquinaria.",
+ "formato": 1,
+ "nombre": "Metal pintado viejo verde",
+ "pila": {
+  "capas": [
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c1",
+    "mascara": null,
+    "nombre": "Acero",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#8c8c8a",
+     "metal": 1.0,
+     "rugosidad": 0.42
+    },
+    "variacion": {
+     "color": 0.12,
+     "escala": 4.0,
+     "rugosidad": 0.25
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.07,
+     "contraste": 0.0,
+     "dureza": 0.6,
+     "escala_ruido": 3.0,
+     "generador": "bordes",
+     "invertir": true,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 2.5,
+     "ruido_borde": 0.55
+    },
+    "nombre": "Pintura",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#4b5a3a",
+     "metal": 0.0,
+     "rugosidad": 0.45
+    },
+    "variacion": {
+     "color": 0.12,
+     "escala": 25.0,
+     "rugosidad": 0.2
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c3",
+    "mascara": {
+     "cantidad": 0.12,
+     "contraste": 0.0,
+     "dureza": 0.4,
+     "escala_ruido": 4.0,
+     "generador": "huecos",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 6.0,
+     "ruido_borde": 0.6
+    },
+    "nombre": "Óxido",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#8a4824",
+     "metal": 0.0,
+     "rugosidad": 0.85
+    },
+    "variacion": {
+     "color": 0.35,
+     "escala": 6.0,
+     "rugosidad": 0.2
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c4",
+    "mascara": {
+     "cantidad": 0.12,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 4.0,
+     "generador": "huecos",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 6.0,
+     "ruido_borde": 0.5
+    },
+    "nombre": "Mugre en rincones",
+    "opacidad": 0.6,
+    "valores": {
+     "color_base": "#2e2a24",
+     "metal": 0.0,
+     "rugosidad": 0.9
+    },
+    "variacion": {
+     "color": 0.3,
+     "escala": 5.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c5",
+    "mascara": {
+     "cantidad": 0.25,
+     "contraste": 0.0,
+     "dureza": 0.5,
+     "eje": "+Y",
+     "escala_ruido": 8.0,
+     "generador": "direccion",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.4
+    },
+    "nombre": "Polvo",
+    "opacidad": 0.85,
+    "valores": {
+     "color_base": "#a89a80",
+     "metal": 0.0,
+     "rugosidad": 0.92
+    },
+    "variacion": {
+     "color": 0.2,
+     "escala": 10.0,
+     "rugosidad": 0.0
+    },
+    "visible": true
+   }
+  ],
+  "formato": 1
+ },
+ "tipo": "materials_capas_inteligente"
+}

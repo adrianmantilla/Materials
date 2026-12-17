@@ -79,6 +79,14 @@ if QtWidgets is not None:
         def capas_quitar_horneado(self, objeto):
             return self.horneados.pop(objeto, None) is not None
 
+        def capas_miniatura(self, pila, ruta):
+            self.miniaturas = getattr(self, "miniaturas", []) + [(cp.normalizar(pila), ruta)]
+            from PySide6 import QtGui
+            imagen = QtGui.QImage(16, 16, QtGui.QImage.Format_RGB888)
+            imagen.fill(QtGui.QColor("#aa3322"))
+            imagen.save(ruta)
+            return ruta
+
 
 @unittest.skipIf(QtWidgets is None, "falta PySide6")
 class PruebaCapas(unittest.TestCase):
@@ -386,6 +394,63 @@ class PruebaCapas(unittest.TestCase):
         self.v.cerrar()
         self.assertIn("pCube1", self.servicios.pilas)
 
+
+
+    def test_materiales_inteligentes(self):
+        from materials import capas_inteligentes as ci
+        self.v.mostrar_capas(True, ir=True)
+        self.servicios.seleccion = ["bidon"]
+        self.p.usar_seleccion()
+        # la rejilla trae los incluidos, con miniatura si la hay
+        self.assertGreaterEqual(self.p.lista_inteligentes.count(), 20)
+        nombres = [self.p.lista_inteligentes.item(i).text() for i in range(self.p.lista_inteligentes.count())]
+        fila = nombres.index("Metal pintado viejo rojo")
+        self.p.lista_inteligentes.setCurrentRow(fila)
+        self.assertFalse(self.p.boton_borrar_int.isEnabled())   # los incluidos no se borran
+        self.p.boton_aplicar_int.click()
+        self.compilar_ya()
+        pila = self.ultima_pila()
+        self.assertEqual([c["nombre"] for c in pila["capas"]],
+                         ["Acero", "Pintura", "Óxido", "Mugre en rincones", "Polvo"])
+        self.assertEqual(self.p.lista.count(), 5)
+        self.assertTrue(pila["capas"][1]["mascara"].get("calibracion"))   # se calibra en el objeto
+        # añadir encima: se suman capas con ids nuevos
+        self.p.lista_inteligentes.setCurrentRow(nombres.index("Piedra con musgo"))
+        self.p.boton_encima_int.click()
+        self.compilar_ya()
+        pila = self.ultima_pila()
+        self.assertEqual(len(pila["capas"]), 9)
+        self.assertEqual(len({c["id"] for c in pila["capas"]}), 9)
+        # variación de la capa elegida (la de arriba)
+        self.p.d_var_color.caja.setValue(0.4)
+        self.compilar_ya()
+        self.assertAlmostEqual(self.ultima_pila()["capas"][-1]["variacion"]["color"], 0.4)
+        self.p.d_var_color.caja.setValue(0.0)
+        self.p.d_var_rugosidad.caja.setValue(0.0)
+        self.compilar_ya()
+        self.assertNotIn("variacion", self.ultima_pila()["capas"][-1])
+        # guardar como material propio: con miniatura, aparece y se puede borrar
+        ruta = self.p.guardar_inteligente("Mi bidón")
+        self.assertTrue(ruta and os.path.exists(ruta))
+        self.assertTrue(os.path.exists(ci.ruta_miniatura(ruta)))
+        self.assertTrue(ruta.startswith(os.path.join(self.preferencias, "capas_inteligentes")))
+        e = self.p.inteligente_actual()
+        self.assertTrue(e and e["propio"] and e["nombre"] == "Mi bidón")
+        self.assertNotIn("calibracion", ci.cargar(ruta)["pila"]["capas"][1]["mascara"])
+        self.assertTrue(self.p.boton_borrar_int.isEnabled())
+        self.assertIsNone(self.p.guardar_inteligente("Mi bidón"))   # ya existe: no se pisa
+        self.assertTrue(self.p.borrar_inteligente(confirmar=False))
+        self.assertFalse(os.path.exists(ruta))
+        self.assertEqual(self.p.lista_inteligentes.count(), len(nombres))
+
+    def test_inteligente_sin_objeto_no_aplica(self):
+        self.v.mostrar_capas(True, ir=True)
+        self.servicios.seleccion = []
+        self.p.cargar_objeto(None)
+        self.p.lista_inteligentes.setCurrentRow(0)
+        self.assertFalse(self.p.boton_aplicar_int.isEnabled())
+        self.p.aplicar_inteligente()
+        self.assertEqual(self.p.lista.count(), 0)
 
 if __name__ == "__main__":
     unittest.main()

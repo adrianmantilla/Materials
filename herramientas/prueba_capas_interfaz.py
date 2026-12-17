@@ -357,6 +357,46 @@ def main():
     comprobar(cm.material_de("bidon") is not None, "y su red")
     captura(v, "fase2_2_reabierta")
 
+    # --- fase 4: materiales inteligentes ---
+    log("\n7. Materiales inteligentes")
+    from materials import capas_inteligentes as ci
+    nombres = [p.lista_inteligentes.item(i).text() for i in range(p.lista_inteligentes.count())]
+    comprobar(len(nombres) >= 20, "rejilla con {} materiales inteligentes".format(len(nombres)))
+    p.lista_inteligentes.setCurrentRow(nombres.index("Metal pintado viejo azul"))
+    p.boton_aplicar_int.click()
+    compilar("aplicar material inteligente")
+    pila = cm.leer_pila(bidon)
+    comprobar([c["nombre"] for c in pila["capas"]] == ["Acero", "Pintura", "Óxido", "Mugre en rincones", "Polvo"],
+              "pila del material inteligente en el bidón")
+    comprobar(all(c["mascara"].get("calibracion") for c in pila["capas"]
+                  if c["mascara"] and c["mascara"]["generador"] in cp.CALIBRABLES), "máscaras calibradas en el bidón")
+    render("fase4_bidon_metal_azul")
+    captura_pestana("fase4_pestana_inteligentes")
+    resolucion = (cmds.getAttr("defaultResolution.width"), cmds.getAttr("defaultResolution.height"))
+    luces = {l: cmds.getAttr(l + ".visibility") for l in cmds.ls(type="transform")
+             if cmds.listRelatives(l, shapes=True, type=["light", "aiSkyDomeLight"])}
+    deshacer_antes = cmds.undoInfo(query=True, undoName=True)
+    inicio = time.time()
+    ruta = p.guardar_inteligente("Prueba bidón azul")
+    datos["tiempos"]["guardar inteligente con miniatura"] = round(time.time() - inicio, 1)
+    comprobar(bool(ruta) and os.path.exists(ruta), "material inteligente guardado ({} s)".format(
+        datos["tiempos"]["guardar inteligente con miniatura"]))
+    miniatura = ci.ruta_miniatura(ruta) if ruta else ""
+    comprobar(os.path.exists(miniatura) and os.path.getsize(miniatura) > 1000, "miniatura renderizada en Arnold")
+    if os.path.exists(miniatura):
+        import shutil
+        shutil.copy(miniatura, os.path.join(SALIDA, "fase4_miniatura_guardada.png"))
+    comprobar(not cmds.ls("CP_miniatura*") and not cmds.ls("CP_muestra*"), "la miniatura no deja nodos en la escena")
+    comprobar((cmds.getAttr("defaultResolution.width"), cmds.getAttr("defaultResolution.height")) == resolucion,
+              "la resolución de render queda como estaba")
+    comprobar(all(cmds.getAttr(l + ".visibility") == v for l, v in luces.items() if cmds.objExists(l)),
+              "las luces de la escena quedan como estaban")
+    comprobar(cmds.undoInfo(query=True, undoName=True) == deshacer_antes, "la miniatura no entra en Ctrl+Z")
+    comprobar(cm.leer_pila(bidon) == pila or len(cm.leer_pila(bidon)["capas"]) == 5, "el bidón conserva su pila")
+    e = p.inteligente_actual()
+    comprobar(bool(e and e["propio"]), "el guardado sale elegido en la rejilla")
+    comprobar(p.borrar_inteligente(confirmar=False) and not os.path.exists(ruta or ""), "borrar el material propio")
+
     # --- 10. ajuste: apagar la pestaña ---
     v.casilla_capas.setChecked(False)
     eventos()
