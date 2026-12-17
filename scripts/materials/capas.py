@@ -336,6 +336,22 @@ def _interpolar(p, fraccion):
     return p[i] * (1.0 - f) + p[i + 1] * f
 
 
+def suelo(p):
+    """Valor de la señal por debajo del cual la superficie cuenta como «lisa» (sin señal).
+
+    Si la señal tiene suelo (muchos píxeles a su mínimo: caras lisas para bordes y huecos),
+    ese suelo no es 0 exacto: las facetas de un cilindro dan una curvatura débil y la
+    calibración se hornea a 8 bits (todo lo que queda por debajo de 1/255 lee 0). El render
+    sí ve esa señal débil, así que un corte pegado al mínimo pinta el cuerpo a medias, con
+    vetas por faceta y motas del ruido de borde (bidón del 17-dic: metal 0,18 en el cuerpo).
+    Con suelo, se exige un mínimo del 2 % de la señal fuerte (p99) y 3/255."""
+    rango = max(p[100] - p[0], 1e-4)
+    base = p[0] + rango * 0.002
+    if p[5] - p[0] < 1.0 / 255.0:
+        return max(base, p[0] + 0.02 * (p[99] - p[0]), p[0] + 3.0 / 255.0)
+    return base
+
+
 def umbrales_calibrados(cantidad, dureza, p):
     """(lo, hi) en el espacio de la señal para cubrir la fracción ``cantidad`` de la
     superficie (la de señal más alta). La dureza estrecha la franja de transición."""
@@ -354,10 +370,9 @@ def umbrales_calibrados(cantidad, dureza, p):
     hi = _interpolar(p, corte + ancho / 2.0)
     minimo = rango * 0.01
     # Si la cantidad pide más superficie de la que tiene señal (p. ej. 14 % de bordes en
-    # un bidón casi liso), el corte cae en el «suelo» (curvatura 0 en las caras lisas).
-    # El corte se queda justo por encima del suelo: la máscara cubre solo lo que hay y las
-    # caras lisas no se llenan de motas con el ruido de borde (prueba del 17-dic).
-    piso = p[0] + rango * 0.002
+    # un bidón casi liso), el corte caería en el suelo (las caras lisas). Se queda justo
+    # por encima: la máscara cubre solo lo que hay y las caras lisas quedan fuera del todo.
+    piso = suelo(p)
     if lo < piso:
         lo = piso
     if hi - lo < minimo:
@@ -378,14 +393,16 @@ def cerca_del_borde(cantidad, p, lo=None, franja=0.08):
     d = lo - p[0]
     if d <= 0.0:
         return min(c, lo - 1e-4)
-    return min(max(c, p[0] + 0.5 * d), lo - 0.05 * d)
+    # nunca por debajo del suelo: la señal débil de las caras lisas no recibe ruido (si el
+    # corte está en el suelo, el ruido solo come el borde desde dentro)
+    abajo = max(p[0] + 0.5 * d, suelo(p))
+    return min(max(c, abajo), lo - max(0.05 * d, 1e-4))
 
 
 def cobertura_maxima(p):
     """Fracción de la superficie con señal por encima del suelo: lo máximo que puede
     cubrir una máscara calibrada sin llegar a las zonas lisas."""
-    rango = max(p[100] - p[0], 1e-4)
-    piso = p[0] + rango * 0.002
+    piso = suelo(p)
     for k in range(101):
         if p[k] > piso:
             return 1.0 if k == 0 else 1.0 - (k - 0.5) / 100.0

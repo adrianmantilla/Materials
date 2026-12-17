@@ -200,6 +200,22 @@ class PruebasCalibracion(unittest.TestCase):
         self.assertAlmostEqual(cp.cobertura_maxima(p), 0.05, delta=0.01)
         self.assertGreater(cp.cobertura_maxima(cp.percentiles([i / 100.0 for i in range(1, 101)])), 0.99)
 
+    def test_bordes_del_bidon_dejan_limpio_el_cuerpo(self):
+        # percentiles reales del bidón (17-dic): calibración a 8 bits, 87 % en 0. En el render
+        # las facetas del cuerpo dan una curvatura débil (0,002-0,009) que no debe pintarse
+        p = [0.0] * 87 + [0.00784, 0.01569, 0.03529, 0.04706, 0.06667, 0.10588, 0.18039,
+                          0.2549, 0.3098, 0.3451, 0.4549, 0.50588, 0.55294, 0.98039]
+        lo, hi = cp.umbrales_calibrados(0.14, 0.6, p)
+        cerca = cp.cerca_del_borde(0.14, p, lo)
+        self.assertGreater(cerca, 0.009)        # ni máscara ni ruido en el cuerpo
+        self.assertGreater(lo, cerca)
+        self.assertLess(lo, 0.0157)             # los bordes de verdad siguen dentro
+        self.assertAlmostEqual(cp.cobertura_maxima(p), 0.125, delta=0.006)
+
+    def test_senal_repartida_sin_suelo(self):
+        p = cp.percentiles([i / 100.0 for i in range(1, 101)])
+        self.assertLess(cp.suelo(p), 0.012)
+
     def test_cerca_del_borde_con_senal_repartida(self):
         valores = [i / 1000.0 for i in range(1001)]
         p = cp.percentiles(valores)

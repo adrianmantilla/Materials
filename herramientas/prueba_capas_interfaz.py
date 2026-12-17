@@ -86,6 +86,12 @@ def main():
         return ruta
 
     cmds.loadPlugin("mtoa", quiet=True)
+    # proyecto propio dentro de la salida: el horneado escribe en <proyecto>/sourceimages
+    # y no debe tocar el proyecto por defecto del usuario
+    proyecto = os.path.join(SALIDA, "proyecto")
+    os.makedirs(os.path.join(proyecto, "sourceimages"), exist_ok=True)
+    cmds.workspace(proyecto, openWorkspace=True)
+    cmds.workspace(fileRule=("sourceImages", "sourceimages"))
     cmds.file(new=True, force=True)
     cmds.undoInfo(state=True, infinity=True)
     im.iniciar()

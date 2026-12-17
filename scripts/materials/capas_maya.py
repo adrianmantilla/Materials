@@ -722,6 +722,55 @@ MUESTRAS_HORNEADO = 2
 MUESTRAS_GENERADOR_HORNEADO = {"aiAmbientOcclusion": 4, "aiCurvature": 3}
 
 
+def _oiiotool():
+    """Ruta del oiiotool que trae MtoA (bin/ junto a plug-ins/), o None."""
+    import os
+    import shutil
+    nombre = "oiiotool.exe" if os.name == "nt" else "oiiotool"
+    candidatos = []
+    try:
+        plugin = cmds.pluginInfo("mtoa", query=True, path=True)
+        raiz = os.path.dirname(os.path.dirname(plugin))
+        candidatos.append(os.path.join(raiz, "bin", nombre))
+    except Exception:
+        pass
+    for var in ("MTOA_PATH", "MTOA_LOCATION"):
+        if os.environ.get(var):
+            candidatos.append(os.path.join(os.environ[var], "bin", nombre))
+    for c in candidatos:
+        if os.path.isfile(c):
+            return c
+    return shutil.which(nombre)
+
+
+def _limpiar_exr(ruta, flotantes):
+    """Acota el EXR horneado a 0..1 y deja solo R, G, B (con B = 0 si son flotantes).
+
+    El horneado de Arnold da valores sueltos por encima de 1 en aristas vivas y en el
+    relleno de fuera de las UV (metal hasta 1,97 en la tapa del bidón, 17-dic) y un canal B
+    que no viene del aiFlat. En el visor eso salía como aros y bordes negros."""
+    import os
+    import subprocess
+    herramienta = _oiiotool()
+    if not herramienta:
+        print("Materials capas: sin oiiotool, el horneado no se acota a 0..1")
+        return False
+    canales = "R,G,B=0" if flotantes else "R,G,B"
+    temporal = ruta + ".limpio.exr"
+    orden = [herramienta, ruta, "--ch", canales, "--clamp:min=0:max=1", "-d", "half", "-o", temporal]
+    try:
+        subprocess.run(orden, check=True, capture_output=True, timeout=120)
+        os.replace(temporal, ruta)
+        return True
+    except Exception as error:
+        print("Materials capas: no se pudo acotar {}: {}".format(os.path.basename(ruta), error))
+        try:
+            os.remove(temporal)
+        except OSError:
+            pass
+        return False
+
+
 def _hornear_canal(t, plugs, resolucion, carpeta, nombre):
     """Hornea a EXR con un aiFlat de sustitución. ``plugs``: un plug de color o hasta tres
     plugs float (van a R, G y B). Devuelve la ruta."""
@@ -748,6 +797,7 @@ def _hornear_canal(t, plugs, resolucion, carpeta, nombre):
             raise cp.ErrorPila("Arnold no ha horneado {} (¿el objeto tiene UV?)".format(nombre))
         destino = os.path.join(carpeta, nombre + ".exr")
         shutil.move(hechos[-1], destino)
+        _limpiar_exr(destino, flotantes=not isinstance(plugs, str))
         return destino
     finally:
         if cmds.objExists(plano):

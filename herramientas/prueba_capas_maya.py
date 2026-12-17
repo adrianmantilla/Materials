@@ -73,6 +73,34 @@ def main():
     os._exit(0 if not fallos else 1)
 
 
+def _extremos_exr(cm, ruta):
+    """(mínimos, máximos) por canal de un EXR, con el oiiotool de MtoA."""
+    import subprocess
+    herramienta = cm._oiiotool()
+    if not herramienta:
+        return None
+    try:
+        texto = subprocess.run([herramienta, "--stats", ruta], capture_output=True, text=True,
+                               timeout=60).stdout
+    except Exception:
+        return None
+    lineas = {}
+    for linea in texto.splitlines():
+        linea = linea.strip()
+        for clave in ("Stats Min:", "Stats Max:"):
+            if linea.startswith(clave):
+                numeros = []
+                for trozo in linea[len(clave):].split():
+                    try:
+                        numeros.append(round(float(trozo), 4))
+                    except ValueError:
+                        pass
+                lineas[clave] = numeros
+    if "Stats Min:" not in lineas or "Stats Max:" not in lineas:
+        return None
+    return lineas["Stats Min:"], lineas["Stats Max:"]
+
+
 def _pruebas(cmds, salida):
     import capas_fase0 as f0
     from materials import capas as cp
@@ -259,6 +287,15 @@ def _horneado(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     for archivo in ("color_base", "rugosidad_metal"):
         ruta = os.path.join(carpeta, "{}_001.exr".format(archivo))
         comprobar(os.path.exists(ruta), "textura {}".format(os.path.basename(ruta)))
+        extremos = _extremos_exr(cm, ruta)
+        if extremos:
+            datos["extremos_" + archivo] = extremos
+            comprobar(max(extremos[1]) <= 1.0 and min(extremos[0]) >= 0.0,
+                      "{} acotada a 0..1 (mín {}, máx {})".format(archivo, extremos[0], extremos[1]))
+            if archivo == "rugosidad_metal" and len(extremos[1]) > 2:
+                comprobar(extremos[1][2] == 0.0, "canal B vacío en rugosidad_metal")
+        else:
+            comprobar(False, "oiiotool lee {}".format(os.path.basename(ruta)))
     comprobar(info["huella"] == cp.huella(cm.leer_pila(bidon)), "la huella del horneado es la de la pila")
     horneado = info["material"]
     comprobar(cm._conectado(grupo + ".surfaceShader") == horneado, "el visor usa el material horneado")
