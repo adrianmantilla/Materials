@@ -148,5 +148,49 @@ class PruebasUmbrales(unittest.TestCase):
         self.assertGreater(b[1], b[0])
 
 
+class PruebasCalibracion(unittest.TestCase):
+
+    def test_percentiles(self):
+        p = cp.percentiles([i / 100.0 for i in range(101)])
+        self.assertEqual(len(p), 101)
+        self.assertAlmostEqual(p[0], 0.0)
+        self.assertAlmostEqual(p[50], 0.5)
+        self.assertAlmostEqual(p[100], 1.0)
+        self.assertEqual(cp.percentiles([]), [0.0] * 101)
+
+    def cubierto(self, valores, cantidad, dureza=1.0):
+        p = cp.percentiles(valores)
+        lo, hi = cp.umbrales_calibrados(cantidad, dureza, p)
+        return sum(min(1.0, max(0.0, (v - lo) / (hi - lo))) for v in valores) / len(valores)
+
+    def test_cantidad_es_fraccion_de_superficie(self):
+        # señal pequeña y concentrada, como la AO del bidón (casi todo 0, algo hasta 0,15)
+        valores = [0.0] * 700 + [0.15 * i / 300.0 for i in range(300)]
+        for c in (0.05, 0.1, 0.2, 0.3):
+            self.assertAlmostEqual(self.cubierto(valores, c), c, delta=0.03)
+        self.assertEqual(self.cubierto(valores, 0.0), 0.0)
+        self.assertEqual(self.cubierto(valores, 1.0), 1.0)
+
+    def test_senal_plana_no_revienta(self):
+        valores = [0.2] * 500
+        lo, hi = cp.umbrales_calibrados(0.3, 0.5, cp.percentiles(valores))
+        self.assertGreater(hi, lo)
+
+    def test_calibracion_se_conserva_y_valida(self):
+        m = cp.nueva_mascara("huecos", calibracion={"clave": "k", "p": cp.percentiles([0.1, 0.2]), "pixeles": 2})
+        self.assertEqual(m["calibracion"]["clave"], "k")
+        self.assertIsNotNone(cp.percentiles_validos(m))
+        mal = cp.nueva_mascara("huecos", calibracion={"clave": "k", "p": [3, 2, 1]})
+        self.assertNotIn("calibracion", mal)
+        d = cp.nueva_mascara("direccion", calibracion={"clave": "k", "p": cp.percentiles([0.1])})
+        self.assertNotIn("calibracion", d)   # dirección no se calibra
+
+    def test_clave(self):
+        m = cp.nueva_mascara("bordes", radio=2.5)
+        a = cp.clave_calibracion(m, 100, [0, 0, 0, 1, 1, 1], [1, 1, 1])
+        self.assertNotEqual(a, cp.clave_calibracion(dict(m, radio=3.0), 100, [0, 0, 0, 1, 1, 1], [1, 1, 1]))
+        self.assertNotEqual(a, cp.clave_calibracion(m, 101, [0, 0, 0, 1, 1, 1], [1, 1, 1]))
+
+
 if __name__ == "__main__":
     unittest.main()

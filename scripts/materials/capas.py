@@ -53,6 +53,9 @@ GENERADORES = {
     "ruido": {"escala": 10.0, "cantidad": 0.5, "dureza": 0.5},      # manchas (aiNoise), cm
 }
 EJES = ("+X", "-X", "+Y", "-Y", "+Z", "-Z")
+# Generadores cuya señal depende de la forma: se calibran (percentiles horneados) para que
+# «cantidad» sea la fracción de superficie cubierta en cualquier objeto.
+CALIBRABLES = ("bordes", "huecos", "ruido")
 FILTROS_DEFECTO = {"invertir": False, "ruido_borde": 0.0, "escala_ruido": 4.0, "nivel": [0.0, 1.0],
                    "contraste": 0.0}
 
@@ -144,6 +147,11 @@ def normalizar_mascara(m):
         salida[clave] = v
     if g == "altura" and salida["desde"] == salida["hasta"]:
         salida["hasta"] = salida["desde"] + 1.0
+    cal = m.get("calibracion")
+    if g in CALIBRABLES and isinstance(cal, dict) and _percentiles_ok(cal.get("p")):
+        salida["calibracion"] = {"clave": str(cal.get("clave", "")),
+                                 "p": [round(float(v), 5) for v in cal["p"]],
+                                 "pixeles": int(cal.get("pixeles", 0))}
     return salida
 
 
@@ -270,3 +278,71 @@ def umbrales(cantidad, dureza):
     ancho = 0.02 + 0.6 * (1.0 - dureza)
     centro = (1.0 - cantidad) * (1.0 + ancho) - ancho / 2.0
     return centro - ancho / 2.0, centro + ancho / 2.0
+
+
+# ---------------------------------------------------------------- calibración
+
+def _percentiles_ok(p):
+    try:
+        return len(p) == 101 and all(float(a) <= float(b) + 1e-9 for a, b in zip(p, p[1:]))
+    except (TypeError, ValueError):
+        return False
+
+
+def percentiles(valores):
+    """Los 101 percentiles (0, 1, … 100 %) de una lista de valores."""
+    if not valores:
+        return [0.0] * 101
+    v = sorted(valores)
+    n = len(v) - 1
+    salida = []
+    for k in range(101):
+        x = k / 100.0 * n
+        i = int(x)
+        f = x - i
+        salida.append(v[i] if i >= n else v[i] * (1.0 - f) + v[i + 1] * f)
+    return salida
+
+
+def percentiles_validos(mascara):
+    cal = (mascara or {}).get("calibracion") or {}
+    p = cal.get("p")
+    return p if _percentiles_ok(p) else None
+
+
+def _interpolar(p, fraccion):
+    x = min(1.0, max(0.0, fraccion)) * 100.0
+    i = int(x)
+    if i >= 100:
+        return p[100]
+    f = x - i
+    return p[i] * (1.0 - f) + p[i + 1] * f
+
+
+def umbrales_calibrados(cantidad, dureza, p):
+    """(lo, hi) en el espacio de la señal para cubrir la fracción ``cantidad`` de la
+    superficie (la de señal más alta). La dureza estrecha la franja de transición."""
+    cantidad, dureza = _acotar(cantidad), _acotar(dureza)
+    rango = max(p[100] - p[0], 1e-4)
+    if cantidad <= 0.0:
+        return p[100] + rango, p[100] + 2 * rango
+    if cantidad >= 1.0:
+        return p[0] - 2 * rango, p[0] - rango
+    ancho = 0.02 + 0.3 * (1.0 - dureza)
+    corte = 1.0 - cantidad
+    lo = _interpolar(p, corte - ancho / 2.0)
+    hi = _interpolar(p, corte + ancho / 2.0)
+    minimo = rango * 0.01
+    if hi - lo < minimo:
+        centro = (lo + hi) / 2.0
+        lo, hi = centro - minimo / 2.0, centro + minimo / 2.0
+    return lo, hi
+
+
+def clave_calibracion(mascara, vertices, caja, escala):
+    """Texto que cambia si cambia algo que mueve la señal del generador."""
+    g = mascara["generador"]
+    parametro = mascara.get("radio", mascara.get("escala", 0.0))
+    return "{}|{:.3f}|{}|{}|{}".format(g, float(parametro), int(vertices),
+                                       ",".join("{:.1f}".format(v) for v in caja),
+                                       ",".join("{:.3f}".format(v) for v in escala))

@@ -32,11 +32,11 @@ def comprobar(condicion, texto):
     return condicion
 
 
-def pila_bidon(cp, oxido=0.55, con_polvo=True):
+def pila_bidon(cp, oxido=0.12, con_polvo=True):
     p = cp.nueva_pila()
     cp.nueva_capa(p, "Acero", {"color_base": "#8c8f94", "rugosidad": 0.35, "metal": 1.0})
     cp.nueva_capa(p, "Pintura roja", {"color_base": "#b3241b", "rugosidad": 0.45, "metal": 0.0},
-                  mascara=cp.nueva_mascara("bordes", cantidad=0.3, dureza=0.7, invertir=True, ruido_borde=0.3,
+                  mascara=cp.nueva_mascara("bordes", cantidad=0.08, dureza=0.6, invertir=True, ruido_borde=0.5,
                                            escala_ruido=3.0))
     cp.nueva_capa(p, "Óxido", {"color_base": "#6b2c12", "rugosidad": 0.85, "metal": 0.0},
                   mascara=cp.nueva_mascara("huecos", radio=6.0, cantidad=oxido, dureza=0.3, ruido_borde=0.4,
@@ -82,6 +82,25 @@ def _pruebas(cmds, salida):
     bidon = f0.crear_bidon(cmds)
     camara = f0.preparar_render(cmds, salida)
 
+    print("\n0. Señales crudas (para mirar dónde da cada generador)")
+    plano = cmds.shadingNode("aiFlat", asShader=True, name="ver_senal")
+    grupo = cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name="ver_senalSG")
+    cmds.connectAttr(plano + ".outColor", grupo + ".surfaceShader")
+    cmds.sets(bidon, edit=True, forceElement=grupo)
+    for nombre, tipo, ajustes in (("curvatura_convexa", "aiCurvature", {"output": "convex", "radius": 2.5}),
+                                  ("curvatura_concava", "aiCurvature", {"output": "concave", "radius": 2.5}),
+                                  ("oclusion", "aiAmbientOcclusion", {"farClip": 6.0, "falloff": 0.5})):
+        n = cmds.shadingNode(tipo, asUtility=True, name="ver_" + nombre)
+        for a, v in ajustes.items():
+            if isinstance(v, str):
+                cm._enum(n, a, v)
+            else:
+                cmds.setAttr(n + "." + a, v)
+        cmds.connectAttr(n + ".outColor", plano + ".color", force=True)
+        ruta = f0.render(cmds, camara, salida, "fase1_senal_" + nombre)
+        comprobar(ruta is not None, "render de la señal {}".format(nombre))
+    cmds.delete(grupo)
+
     print("\n1. Montar la red")
     pila = pila_bidon(cp)
     material = cm.compilar(bidon, pila)
@@ -97,7 +116,24 @@ def _pruebas(cmds, salida):
         comprobar(bool(origen), "{} conectado ({})".format(atributo, origen))
     n_nodos = len(cm.red_de(bidon))
     datos["nodos_bidon"] = n_nodos
-    comprobar(cm.leer_pila(bidon) == cp.normalizar(pila), "la pila se guarda en el objeto")
+    guardada = cm.leer_pila(bidon)
+    comprobar([c["id"] for c in guardada["capas"]] == [c["id"] for c in pila["capas"]],
+              "la pila se guarda en el objeto")
+    for capa in guardada["capas"]:
+        m = capa["mascara"]
+        if m and m["generador"] in cp.CALIBRABLES:
+            cal = m.get("calibracion") or {}
+            p = cal.get("p") or []
+            if comprobar(len(p) == 101 and cal.get("pixeles", 0) > 1000,
+                         "máscara {} calibrada ({} píxeles)".format(m["generador"], cal.get("pixeles"))):
+                datos["percentiles_" + m["generador"]] = {k: round(p[k], 4) for k in (0, 5, 50, 80, 90, 95, 99, 100)}
+    import time
+    inicio = time.time()
+    cm.compilar(bidon)
+    datos["segundos_recompilar_sin_calibrar"] = round(time.time() - inicio, 2)
+    inicio = time.time()
+    cm.calibrar_pila(bidon, cm.leer_pila(bidon), forzar=True)
+    datos["segundos_calibrar_2_mascaras"] = round(time.time() - inicio, 2)
 
     print("\n2. Cada capa se ve en el render")
     rutas = {}

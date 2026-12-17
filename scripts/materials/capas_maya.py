@@ -35,6 +35,7 @@ OPERACION = "overwrite"
 INDICE_N = None  # se calcula la primera vez (índice de «N» en aiStateVector.variable)
 
 
+
 # ---------------------------------------------------------------- utilidades
 
 def _nombre(objeto):
@@ -138,68 +139,83 @@ def _guardar_red(objeto, nodos):
 
 # ---------------------------------------------------------------- máscaras
 
-def _senal(red, capa_id, m):
-    """Nodo y atributo (float) con la señal del generador, ya llevada a 0..1 con la mano
-    que pide (1 = donde hay de aquello). Devuelve (nodo_rango, invertir_salida)."""
+def _generador(red, capa_id, m):
+    """Crea el nodo del generador. Devuelve (atributo float crudo, al_reves).
+
+    ``al_reves``: la señal útil es 1 - crudo (huecos: AO vale 1 donde está expuesto) o
+    -crudo (dirección hacia un eje negativo). Altura usa cm del objeto."""
     global INDICE_N
     g = m["generador"]
     suf = capa_id + "_" + g
-    rango = red.utilidad("aiRange", suf + "_rango")
-    lo, hi = cp.umbrales(m.get("cantidad", 0.5), m.get("dureza", 0.5))
-    origen = None
-    salida_invertida = False
     if g == "bordes":
         n = red.utilidad("aiCurvature", suf)
         _enum(n, "output", "convex")
         cmds.setAttr(n + ".radius", m["radio"])
         cmds.setAttr(n + ".samples", 6)
-        origen = n + ".outColorR"
-    elif g == "huecos":
-        # señal = 1 - AO: rango sobre la AO al revés y salida invertida
+        return n + ".outColorR", None
+    if g == "huecos":
         n = red.utilidad("aiAmbientOcclusion", suf)
         cmds.setAttr(n + ".farClip", m["radio"])
         cmds.setAttr(n + ".falloff", 0.5)
         cmds.setAttr(n + ".samples", 6)
-        origen = n + ".outColorR"
-        lo, hi = 1.0 - hi, 1.0 - lo
-        salida_invertida = True
-    elif g == "direccion":
-        n = red.utilidad("aiStateVector", suf)
-        if INDICE_N is None:
-            nombres = [x.split("=")[0] for x in cmds.attributeQuery("variable", node=n, listEnum=True)[0].split(":")]
-            INDICE_N = nombres.index("N")
-        cmds.setAttr(n + ".variable", INDICE_N)
-        eje = m["eje"]
-        origen = n + ".outValue" + eje[1]
-        if eje[0] == "-":
-            lo, hi = -hi, -lo
-            salida_invertida = True
-    elif g == "altura":
+        return n + ".outColorR", "uno_menos"
+    if g in ("direccion", "altura"):
         n = red.utilidad("aiStateVector", suf)
         nombres = [x.split("=")[0] for x in cmds.attributeQuery("variable", node=n, listEnum=True)[0].split(":")]
+        if g == "direccion":
+            if INDICE_N is None:
+                INDICE_N = nombres.index("N")
+            cmds.setAttr(n + ".variable", INDICE_N)
+            eje = m["eje"]
+            return n + ".outValue" + eje[1], ("negativo" if eje[0] == "-" else None)
         cmds.setAttr(n + ".variable", nombres.index("Po"))
-        origen = n + ".outValueY"
-        # 1 abajo (desde) y 0 arriba (hasta); la dureza solo suaviza la rampa
-        lo, hi = m["desde"], m["hasta"]
-        salida_invertida = True
-    elif g == "ruido":
+        return n + ".outValueY", "negativo"
+    if g == "ruido":
         n = red.utilidad("aiNoise", suf)
         cmds.setAttr(n + ".octaves", 3)
         _enum(n, "coordSpace", "object")
         escala = 1.0 / max(m["escala"], 0.01)
         cmds.setAttr(n + ".scale", escala, escala, escala, type="double3")
-        origen = n + ".outColorR"
-    else:
-        raise cp.ErrorPila("generador desconocido: {}".format(g))
+        return n + ".outColorR", None
+    raise cp.ErrorPila("generador desconocido: {}".format(g))
 
-    # ruido de borde: suma ruido a la señal antes del umbral
+
+def _umbrales_senal(m):
+    """(lo, hi) en el espacio de la señal útil (1 = donde hay de aquello) y amplitud del
+    ruido de borde. Con calibración, la cantidad es la fracción de superficie cubierta."""
+    g = m["generador"]
+    if g == "altura":
+        # señal útil = -altura: 1 en «desde» (abajo) y 0 en «hasta»
+        return -m["hasta"], -m["desde"], (m["hasta"] - m["desde"]) * 0.25
+    p = cp.percentiles_validos(m)
+    if p:
+        lo, hi = cp.umbrales_calibrados(m.get("cantidad", 0.5), m.get("dureza", 0.5), p)
+        amplitud = max(p[95] - p[5], hi - lo, 1e-3) * 0.5
+        return lo, hi, amplitud
+    lo, hi = cp.umbrales(m.get("cantidad", 0.5), m.get("dureza", 0.5))
+    return lo, hi, hi - lo + 0.2
+
+
+def _senal(red, capa_id, m):
+    """aiRange que lleva la señal del generador a máscara 0..1 (sin acotar todavía)."""
+    g = m["generador"]
+    suf = capa_id + "_" + g
+    origen, al_reves = _generador(red, capa_id, m)
+    lo, hi, amplitud = _umbrales_senal(m)
+    # Pasar los umbrales de la señal útil al espacio crudo e invertir la salida
+    if al_reves == "uno_menos":
+        lo, hi = 1.0 - hi, 1.0 - lo
+    elif al_reves == "negativo":
+        lo, hi = -hi, -lo
+
+    # ruido de borde: suma ruido a la señal cruda antes del umbral
     if m.get("ruido_borde", 0.0) > 0.0 and g != "ruido":
         ruido = red.utilidad("aiNoise", suf + "_ruido_borde")
         cmds.setAttr(ruido + ".octaves", 2)
         _enum(ruido, "coordSpace", "object")
         e = 1.0 / max(m.get("escala_ruido", 4.0), 0.01)
         cmds.setAttr(ruido + ".scale", e, e, e, type="double3")
-        f = m["ruido_borde"] * (hi - lo + 0.2)
+        f = m["ruido_borde"] * amplitud
         centrado = red.utilidad("aiRange", suf + "_ruido_centrado")
         cmds.connectAttr(ruido + ".outColor", centrado + ".input")
         cmds.setAttr(centrado + ".outputMin", -f)
@@ -210,16 +226,162 @@ def _senal(red, capa_id, m):
         cmds.connectAttr(centrado + ".outColor", suma + ".input2")
         origen = suma + ".outColorR"
 
+    rango = red.utilidad("aiRange", suf + "_rango")
     for c in "RGB":
         cmds.connectAttr(origen, rango + ".input" + c)
     cmds.setAttr(rango + ".inputMin", lo)
     cmds.setAttr(rango + ".inputMax", hi)
-    if salida_invertida:
+    if al_reves:
         cmds.setAttr(rango + ".outputMin", 1.0)
         cmds.setAttr(rango + ".outputMax", 0.0)
     if m.get("contraste", 0.0):
         cmds.setAttr(rango + ".contrast", 1.0 + m["contraste"])
     return rango
+
+
+# ---------------------------------------------------------------- calibración
+
+def clave_calibracion(objeto, m):
+    """Cambia si cambia la malla o un parámetro del generador que mueve la señal."""
+    t = _transform(objeto)
+    forma = (cmds.listRelatives(t, shapes=True, noIntermediate=True, fullPath=True) or [t])[0]
+    try:
+        n = cmds.polyEvaluate(forma, vertex=True)
+    except Exception:
+        n = 0
+    caja = cmds.exactWorldBoundingBox(t)
+    escala = cmds.getAttr(t + ".scale")[0]
+    return cp.clave_calibracion(m, n, caja, escala)
+
+
+def _png_valores(ruta):
+    """Lista de valores del canal rojo (0..1) de un PNG de 8 bits, sin Pillow."""
+    import struct
+    import zlib
+    with open(ruta, "rb") as f:
+        datos = f.read()
+    pos, idat, ancho, alto, canales = 8, b"", 0, 0, 4
+    while pos < len(datos):
+        largo, tipo = struct.unpack(">I4s", datos[pos:pos + 8])
+        cuerpo = datos[pos + 8:pos + 8 + largo]
+        if tipo == b"IHDR":
+            ancho, alto, bits, color = struct.unpack(">IIBB", cuerpo[:10])
+            canales = {0: 1, 2: 3, 4: 2, 6: 4}[color]
+        elif tipo == b"IDAT":
+            idat += cuerpo
+        pos += 12 + largo
+    crudo = zlib.decompress(idat)
+    fila = ancho * canales
+    anterior = bytearray(fila)
+    valores = []
+    for y in range(alto):
+        filtro = crudo[y * (fila + 1)]
+        linea = bytearray(crudo[y * (fila + 1) + 1:(y + 1) * (fila + 1)])
+        for x in range(fila):
+            a = linea[x - canales] if x >= canales else 0
+            b = anterior[x]
+            c = anterior[x - canales] if x >= canales else 0
+            if filtro == 1:
+                linea[x] = (linea[x] + a) & 255
+            elif filtro == 2:
+                linea[x] = (linea[x] + b) & 255
+            elif filtro == 3:
+                linea[x] = (linea[x] + (a + b) // 2) & 255
+            elif filtro == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                linea[x] = (linea[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        valores.extend(linea[x] / 255.0 for x in range(0, fila, canales))
+        anterior = linea
+    return valores
+
+
+def _hornear_valores(objeto, origen, resolucion, carpeta, nombre, escala=1.0, desfase=0.0):
+    """Hornea un atributo float en las UV del objeto y devuelve los valores (0..1) por píxel.
+
+    Se hornea ``origen * escala + desfase`` para que quepa en 0..1 al pasar a 8 bits."""
+    from maya import OpenMaya as om
+    import glob
+    import os
+    plano = cmds.shadingNode("aiFlat", asShader=True, name="CP_calibrar_" + nombre)
+    ajuste = cmds.shadingNode("aiRange", asUtility=True, name="CP_calibrar_ajuste_" + nombre)
+    try:
+        for c in "RGB":
+            cmds.connectAttr(origen, ajuste + ".input" + c)
+        cmds.setAttr(ajuste + ".outputMin", desfase)
+        cmds.setAttr(ajuste + ".outputMax", desfase + escala)
+        cmds.connectAttr(ajuste + ".outColor", plano + ".color")
+        destino = os.path.join(carpeta, nombre)
+        os.makedirs(destino, exist_ok=True)
+        cmds.select(objeto, replace=True)
+        cmds.arnoldRenderToTexture(folder=destino, shader=plano, resolution=resolucion, aa_samples=2,
+                                   normal_offset=0.1, extend_edges=False)
+        exr = sorted(glob.glob(os.path.join(destino, "*.exr")))[-1]
+        imagen = om.MImage()
+        imagen.readFromFile(exr)
+        png = os.path.join(destino, "valores.png")
+        imagen.writeToFile(png, "png")
+        return _png_valores(png)
+    finally:
+        cmds.delete([plano, ajuste])
+
+
+def calibrar(objeto, m, resolucion=256):
+    """Hornea a baja resolución la señal útil del generador y guarda sus percentiles.
+
+    Así «cantidad» significa fracción de la superficie, sea cual sea el objeto. Tarda
+    unos segundos; solo hace falta cuando cambia la malla, el radio o la escala."""
+    import shutil
+    import tempfile
+    t = _transform(objeto)
+    seleccion = cmds.ls(selection=True, long=True) or []
+    carpeta = tempfile.mkdtemp(prefix="materials_capas_")
+    red = _Red(t)
+    try:
+        try:
+            import mtoa.core
+            mtoa.core.createOptions()
+        except Exception:
+            pass
+        origen, al_reves = _generador(red, "calibrar", m)
+        # cobertura: qué píxeles caen en las UV (constante 1 frente al fondo 0)
+        uno = cmds.shadingNode("aiRange", asUtility=True, name="CP_calibrar_uno")
+        red.nodos.append(uno)
+        cmds.setAttr(uno + ".input", 1, 1, 1, type="double3")
+        cobertura = _hornear_valores(t, uno + ".outColorR", resolucion, carpeta, "cobertura")
+        # la señal cruda de curvatura y AO ya va de 0 a 1; el ruido también
+        crudos = _hornear_valores(t, origen, resolucion, carpeta, "senal", escala=1.0, desfase=0.0)
+        valores = []
+        for v, c in zip(crudos, cobertura):
+            if c > 0.5:
+                valores.append(1.0 - v if al_reves == "uno_menos" else v)
+        m = dict(m)
+        m["calibracion"] = {"clave": clave_calibracion(t, m), "p": cp.percentiles(valores),
+                            "pixeles": len(valores)}
+        return m
+    finally:
+        if red.nodos:
+            cmds.delete([n for n in red.nodos if cmds.objExists(n)])
+        shutil.rmtree(carpeta, ignore_errors=True)
+        if seleccion:
+            cmds.select(seleccion, replace=True)
+        else:
+            cmds.select(clear=True)
+
+
+def calibrar_pila(objeto, pila, forzar=False):
+    """Calibra las máscaras que lo necesitan (sin calibrar o con la clave vieja). Devuelve
+    cuántas calibró."""
+    hechas = 0
+    for capa in pila["capas"]:
+        m = capa.get("mascara")
+        if not m or m["generador"] not in cp.CALIBRABLES:
+            continue
+        cal = m.get("calibracion") or {}
+        if forzar or cal.get("clave") != clave_calibracion(objeto, m):
+            capa["mascara"] = cp.normalizar_mascara(calibrar(objeto, m))
+            hechas += 1
+    return hechas
 
 
 def _mascara(red, capa):
@@ -304,16 +466,20 @@ def _canal(red, pila, canal, mascaras):
 
 # ---------------------------------------------------------------- compilar
 
-def compilar(objeto, pila=None):
+def compilar(objeto, pila=None, calibrar=True):
     """Borra la red de capas del objeto y la vuelve a crear desde la pila.
 
-    Si se pasa ``pila`` se guarda antes en el objeto. Devuelve el material."""
+    Si se pasa ``pila`` se guarda antes en el objeto. Con ``calibrar`` se recalibran las
+    máscaras que lo necesitan (horneado rápido a 256 px). Devuelve el material."""
     t = _transform(objeto)
+    if pila is None:
+        pila = leer_pila(t)
+    pila = cp.normalizar(pila)
+    if calibrar:
+        calibrar_pila(t, pila)   # fuera del bloque de deshacer: solo crea nodos temporales
     cmds.undoInfo(openChunk=True, chunkName="Materials: capas")
     try:
-        if pila is not None:
-            guardar_pila(t, pila)
-        pila = leer_pila(t)
+        guardar_pila(t, pila)
         borrar_red(t)
         red = _Red(t)
         material = cmds.shadingNode("openPBRSurface", asShader=True, name=red.base)
