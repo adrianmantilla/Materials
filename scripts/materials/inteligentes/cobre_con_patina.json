@@ -65,7 +65,7 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.22,
+     "cantidad": 0.3,
      "contraste": 0.0,
      "dureza": 0.4,
      "escala_ruido": 4.0,
@@ -99,6 +99,41 @@
      "metal"
     ],
     "id": "c4",
+    "mascara": {
+     "cantidad": 0.35,
+     "contraste": 0.0,
+     "dureza": 0.4,
+     "eje": "+Y",
+     "escala_ruido": 4.0,
+     "generador": "direccion",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.7
+    },
+    "nombre": "Pátina arriba",
+    "opacidad": 1.0,
+    "valores": {
+     "color_base": "#6aa58c",
+     "metal": 0.0,
+     "rugosidad": 0.85
+    },
+    "variacion": {
+     "color": 0.2,
+     "escala": 4.0,
+     "rugosidad": 0.1
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal"
+    ],
+    "id": "c5",
     "mascara": {
      "cantidad": 0.05,
      "contraste": 0.0,

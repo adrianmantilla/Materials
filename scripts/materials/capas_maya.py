@@ -1074,8 +1074,8 @@ def miniatura(pila, ruta, tamano=192, muestras=3):
         cmds.setAttr(forma_camara + ".focalLength", 60)
         cielo = cmds.shadingNode("aiSkyDomeLight", asLight=True, name="CP_miniatura_cielo")
         cmds.parent(cielo, grupo)
-        cmds.setAttr(cielo + ".intensity", 0.7)
-        sol_forma = cmds.directionalLight(name="CP_miniatura_sol", intensity=2.2)
+        cmds.setAttr(cielo + ".intensity", 1.0)
+        sol_forma = cmds.directionalLight(name="CP_miniatura_sol", intensity=3.0)
         sol = cmds.listRelatives(sol_forma, parent=True, fullPath=True)[0]
         sol = cmds.ls(cmds.parent(sol, grupo), long=True)[0]
         cmds.setAttr(sol + ".rotate", -40, 35, 0, type="double3")
