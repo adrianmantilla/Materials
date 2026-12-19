@@ -397,3 +397,17 @@ class PruebasMapasMalla(unittest.TestCase):
         self.assertNotEqual(cp.huella(p), antes)
         p["capas"][1]["mascara"]["suavizado"] = 0.0
         self.assertEqual(cp.huella(p), antes)
+
+
+class PruebasPisoTextura(unittest.TestCase):
+    def test_textura_corta_por_encima_del_halo(self):
+        p = cg.percentiles("saltados")
+        lo, _ = cp.umbrales_calibrados(0.5, 0.7, p, piso=cp.piso_textura(p))
+        self.assertGreaterEqual(lo, 0.33 * p[99] - 1e-9)
+        lo_normal, _ = cp.umbrales_calibrados(0.5, 0.7, p)
+        self.assertLess(lo_normal, lo)
+
+    def test_ampliada_marca(self):
+        m = cp.nueva_mascara("textura", grunge="saltados", cantidad=0.05)
+        self.assertTrue(cp.mascara_ampliada(m, 0.02)["ampliada"])
+        self.assertNotIn("ampliada", m)

@@ -292,6 +292,7 @@ def mascara_ampliada(m, ancho):
     """La máscara ``m`` con su zona visible crecida en ``ancho`` (fracción de superficie):
     «alrededor» es la ampliada menos la original."""
     m = copy.deepcopy(m)
+    m["ampliada"] = True   # una «Textura» ampliada baja también su piso: entra el halo de cada mancha
     ancho = _acotar(ancho)
     if m["generador"] == "altura":
         d = ancho * 2.0 * (m["hasta"] - m["desde"])
@@ -470,7 +471,14 @@ def suelo(p):
     return base
 
 
-def umbrales_calibrados(cantidad, dureza, p):
+def piso_textura(p):
+    """Corte mínimo de una máscara «Textura»: un tercio de su valor fuerte. Las texturas se
+    filtran al renderizar (mipmaps, mezcla del triplanar) y lo fino queda gris claro; con el
+    suelo normal (4 %) ese halo entraba en la máscara y los saltados cubrían medio bidón."""
+    return max(suelo(p), p[0] + 0.33 * (p[99] - p[0]))
+
+
+def umbrales_calibrados(cantidad, dureza, p, piso=None):
     """(lo, hi) en el espacio de la señal para cubrir la fracción ``cantidad`` de la
     superficie (la de señal más alta). La dureza estrecha la franja de transición."""
     cantidad, dureza = _acotar(cantidad), _acotar(dureza)
@@ -490,7 +498,7 @@ def umbrales_calibrados(cantidad, dureza, p):
     # Si la cantidad pide más superficie de la que tiene señal (p. ej. 14 % de bordes en
     # un bidón casi liso), el corte caería en el suelo (las caras lisas). Se queda justo
     # por encima: la máscara cubre solo lo que hay y las caras lisas quedan fuera del todo.
-    piso = suelo(p)
+    piso = suelo(p) if piso is None else piso
     if lo < piso:
         lo = piso
     if hi - lo < minimo:

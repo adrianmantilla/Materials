@@ -275,6 +275,9 @@ def main():
             cmds.playblast(completeFilename=ruta, format="image", compression="png", frame=[1], viewer=False,
                            showOrnaments=False, percent=100, widthHeight=(480, 480), forceOverwrite=True,
                            offScreen=True)
+            # con la pantalla del Mac en reposo el playblast sale vacío (todo a 0, ~1 KB)
+            comprobar(os.path.exists(ruta) and f0.desviacion(ruta)[1] > 2.0,
+                      "captura del visor {} no vacía (¿pantalla en reposo? usa caffeinate)".format(nombre))
             return ruta
         except Exception as error:
             log("  (sin foto del visor {}: {})".format(nombre, error))
@@ -298,10 +301,6 @@ def main():
     normal = cm._atributo_normal(horneado)
     b = cm._conectado(horneado + "." + normal) if normal else None
     comprobar(b is not None and cmds.nodeType(b) == "bump2d", "el visor horneado lleva el relieve")
-    p.d_altura.caja.setValue(0.5)
-    p.d_var_altura.caja.setValue(0.0)
-    compilar("altura plana")
-    comprobar(not bumps(), "con la altura plana se quita el aiBump2d")
     p.d_opacidad.caja.setValue(0.9)
     compilar("cambiar tras hornear")
     comprobar(p.visor_desactualizado() and "desactualizado" in p.etiqueta_visor.text(),
@@ -309,6 +308,10 @@ def main():
     p.d_opacidad.caja.setValue(1.0)
     compilar("deshacer el cambio a mano")
     comprobar(not p.visor_desactualizado(), "al volver al valor horneado deja de avisar")
+    p.d_altura.caja.setValue(0.5)
+    p.d_var_altura.caja.setValue(0.0)
+    compilar("altura plana")
+    comprobar(not bumps(), "con la altura plana se quita el aiBump2d")
 
     # --- 6. Ctrl+Z: la pestaña se entera ---
     log("\n3. Deshacer")

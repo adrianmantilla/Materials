@@ -227,7 +227,7 @@ def _grunge(red, sufijo, clave, escala_cm, semilla=""):
     if _hay(tri, "cell"):
         cmds.setAttr(tri + ".cell", True)
         if _hay(tri, "cellRotate"):
-            cmds.setAttr(tri + ".cellRotate", 180.0)
+            cmds.setAttr(tri + ".cellRotate", 1.0)   # 0..1 en MtoA 5.6 (1 = giro al azar máximo)
         if _hay(tri, "cellBlend"):
             cmds.setAttr(tri + ".cellBlend", 0.1)
     return tri
@@ -486,7 +486,8 @@ def _umbrales_senal(m):
         return -m["hasta"], -m["desde"], (m["hasta"] - m["desde"]) * 0.25, None
     p = cp.percentiles_validos(m)
     if p:
-        lo, hi = cp.umbrales_calibrados(m.get("cantidad", 0.5), m.get("dureza", 0.5), p)
+        lo, hi = cp.umbrales_calibrados(m.get("cantidad", 0.5), m.get("dureza", 0.5), p,
+                                        piso=cp.piso_textura(p) if g == "textura" and not m.get("ampliada") else None)
         cerca = cp.cerca_del_borde(m.get("cantidad", 0.5), p, lo)
         amplitud = max(hi - cerca, 1e-3)
         return lo, hi, amplitud, cerca
@@ -999,6 +1000,9 @@ def _desconectar(destino):
         cmds.disconnectAttr(origen, destino)
 
 
+BUMP_VISOR = 0.12
+
+
 def _bump_horneado(material, plug_altura, pila, base, nodos):
     """bump2d de Maya (el visor lo entiende) con la altura horneada, o nada sin relieve."""
     normal = _atributo_normal(material)
@@ -1017,7 +1021,9 @@ def _bump_horneado(material, plug_altura, pila, base, nodos):
         nodos = list(nodos) + [bump]
     if (cmds.listConnections(bump + ".bumpValue", source=True, destination=False, plugs=True) or [None])[0] != plug_altura:
         cmds.connectAttr(plug_altura, bump + ".bumpValue", force=True)
-    cmds.setAttr(bump + ".bumpDepth", float(pila.get("relieve", cp.RELIEVE_DEFECTO)))
+    # el bump2d de Maya mide en el espacio de las UV: con la misma cifra que el aiBump2d salía
+    # mucho más fuerte en el visor que en Arnold (19-dic), así que se escala
+    cmds.setAttr(bump + ".bumpDepth", float(pila.get("relieve", cp.RELIEVE_DEFECTO)) * BUMP_VISOR)
     if _conectado(material + "." + normal) != bump:
         cmds.connectAttr(bump + ".outNormal", material + "." + normal, force=True)
     return nodos

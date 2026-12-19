@@ -172,7 +172,7 @@ def salpicaduras(rng):
     centros, radios = [], []
     for _ in range(70):
         cy, cx = rng.random() * N, rng.random() * N
-        r = potencia(rng, 1, 6, 48, 2.0)[0]
+        r = potencia(rng, 1, 5, 30, 2.0)[0]
         centros.append((cy, cx))
         radios.append(r)
         for _ in range(int(rng.integers(4, 26))):
@@ -187,7 +187,7 @@ def salpicaduras(rng):
     campo = deformar(campo, rng, 3.0, 40)
     v = suave(0.05, 0.22, campo)
     # dentro de la gota, algo de grosor (más pigmento en el centro y en el borde)
-    return np.clip(v * (0.75 + 0.25 * suave(0.3, 0.9, campo)), 0, 1)
+    return np.clip(v, 0, 1)
 
 
 def manchas(rng):
