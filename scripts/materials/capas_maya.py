@@ -663,9 +663,20 @@ def compilar(objeto, pila=None, calibrar=True):
             if capa["visible"] and capa["mascara"]:
                 mascaras[capa["id"]] = _mascara(red, capa)
         ruidos = {}
+        normal = _atributo_normal(material)
         for canal in cp.ORDEN_CANALES:
-            salida = _canal(red, pila, canal, mascaras, ruidos)
             atributo = cp.CANALES[canal][1]
+            if atributo is None:   # altura: un bump de Arnold, solo si la pila tiene relieve
+                if cp.tiene_relieve(pila) and normal:
+                    salida = _canal(red, pila, canal, mascaras, ruidos)
+                    bump = red.utilidad("aiBump2d", "relieve")
+                    cmds.connectAttr(salida, bump + ".bumpMap")
+                    cmds.setAttr(bump + ".bumpHeight", float(pila.get("relieve", cp.RELIEVE_DEFECTO)))
+                    cmds.connectAttr(bump + ".outValue", "{}.{}".format(material, normal), force=True)
+                elif normal:
+                    _desconectar(material + "." + normal)
+                continue
+            salida = _canal(red, pila, canal, mascaras, ruidos)
             cmds.connectAttr(salida, "{}.{}".format(material, atributo), force=True)
         if grupo is None:
             grupo = cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name=red.base + "SG")
@@ -691,6 +702,43 @@ def compilar(objeto, pila=None, calibrar=True):
 #   shadingEngine.aiSurfaceShader <- material vivo     (lo que renderiza Arnold, exacto)
 # Así el render y el IPR siguen en vivo y el visor enseña el último horneado. La huella de
 # la pila guardada al hornear dice si el visor está desactualizado.
+
+def _atributo_normal(material):
+    """Atributo de normal (bump) del openPBRSurface, según la versión de Maya."""
+    for a in ("normalCamera", "geometryNormal"):
+        if cmds.attributeQuery(a, node=material, exists=True):
+            return a
+    return None
+
+
+def _desconectar(destino):
+    for origen in cmds.listConnections(destino, source=True, destination=False, plugs=True) or []:
+        cmds.disconnectAttr(origen, destino)
+
+
+def _bump_horneado(material, plug_altura, pila, base, nodos):
+    """bump2d de Maya (el visor lo entiende) con la altura horneada, o nada sin relieve."""
+    normal = _atributo_normal(material)
+    if not normal:
+        return nodos
+    bump = _conectado(material + "." + normal)
+    if bump and cmds.nodeType(bump) != "bump2d":
+        bump = None
+    if not cp.tiene_relieve(pila):
+        if bump:
+            nodos = [n for n in nodos if n != bump]
+            cmds.delete(bump)
+        return nodos
+    if not bump:
+        bump = cmds.shadingNode("bump2d", asUtility=True, name=base + "_relieve_horneado")
+        nodos = list(nodos) + [bump]
+    if (cmds.listConnections(bump + ".bumpValue", source=True, destination=False, plugs=True) or [None])[0] != plug_altura:
+        cmds.connectAttr(plug_altura, bump + ".bumpValue", force=True)
+    cmds.setAttr(bump + ".bumpDepth", float(pila.get("relieve", cp.RELIEVE_DEFECTO)))
+    if _conectado(material + "." + normal) != bump:
+        cmds.connectAttr(bump + ".outNormal", material + "." + normal, force=True)
+    return nodos
+
 
 def _conectado(destino):
     return (cmds.listConnections(destino, source=True, destination=False) or [None])[0]
@@ -767,8 +815,9 @@ def comprobar_uv(objeto):
 # Cada horneado evalúa la red entera (AO y curvatura de todas las máscaras), así que se hacen
 # solo dos: el color, y rugosidad (R) + metal (G) juntos en un EXR. Con aa_samples 2 (4
 # muestras por texel) el bidón a 1K baja de ~160 s a menos de 1 min (prueba del 17-dic).
-ARCHIVOS_HORNEADO = (("color_base", ("color_base",)), ("rugosidad_metal", ("rugosidad", "metal")))
-LETRA = {"rugosidad": "R", "metal": "G"}
+# El tercer canal del EXR de rugosidad y metal es la altura (B; 0,5 si la pila no tiene relieve).
+ARCHIVOS_HORNEADO = (("color_base", ("color_base",)), ("rugosidad_metal", ("rugosidad", "metal", "altura")))
+LETRA = {"rugosidad": "R", "metal": "G", "altura": "B"}
 MUESTRAS_HORNEADO = 2
 # Al hornear, AO y curvatura con menos muestras: las 4 muestras por texel ya promedian el
 # ruido, y son lo que más cuesta (cada máscara lanza rayos en cada texel).
@@ -839,7 +888,10 @@ def _hornear_canal(t, plugs, resolucion, carpeta, nombre):
             cmds.connectAttr(plugs, plano + ".color")
         else:
             for c, plug in zip("RGB", plugs):
-                cmds.connectAttr(plug, plano + ".color" + c)
+                if isinstance(plug, (int, float)):
+                    cmds.setAttr(plano + ".color" + c, float(plug))   # canal constante
+                else:
+                    cmds.connectAttr(plug, plano + ".color" + c)
             for c in "RGB"[len(plugs):]:
                 cmds.setAttr(plano + ".color" + c, 0.0)
         cmds.select(t, replace=True)
@@ -850,7 +902,7 @@ def _hornear_canal(t, plugs, resolucion, carpeta, nombre):
             raise cp.ErrorPila("Arnold no ha horneado {} (¿el objeto tiene UV?)".format(nombre))
         destino = os.path.join(carpeta, nombre + ".exr")
         shutil.move(hechos[-1], destino)
-        _limpiar_exr(destino, flotantes=not isinstance(plugs, str))
+        _limpiar_exr(destino, flotantes=not isinstance(plugs, str) and len(plugs) < 3)
         return destino
     finally:
         if cmds.objExists(plano):
@@ -896,6 +948,12 @@ def hornear(objeto, resolucion=1024, carpeta=None):
         plugs = {}
         for canal in cp.ORDEN_CANALES:
             atributo = cp.CANALES[canal][1]
+            if atributo is None:   # altura: lo que entra en el bump, o constante sin relieve
+                bump = next((n for n in red_de(t) if cmds.nodeType(n) == "aiBump2d"), None)
+                plugs[canal] = (cmds.listConnections(bump + ".bumpMap", source=True, destination=False,
+                                                     plugs=True) or [None])[0] if bump else None
+                plugs[canal] = plugs[canal] or cp.CANALES[canal][2]
+                continue
             plugs[canal] = (cmds.listConnections(vivo + "." + atributo, source=True, destination=False,
                                                  plugs=True) or [None])[0]
             if plugs[canal] is None:
@@ -930,6 +988,7 @@ def hornear(objeto, resolucion=1024, carpeta=None):
             material = cmds.shadingNode("openPBRSurface", asShader=True, name=base + "_horneado")
             nodos = [material]
         texturas = {}
+        pila_actual = leer_pila(t)
         for archivo, canales in ARCHIVOS_HORNEADO:
             atributo = cp.CANALES[canales[0]][1]
             textura = _conectado(material + "." + atributo)
@@ -946,6 +1005,9 @@ def hornear(objeto, resolucion=1024, carpeta=None):
             except Exception:
                 pass
             for canal in canales:
+                if cp.CANALES[canal][1] is None:
+                    nodos = _bump_horneado(material, textura + ".outColor" + LETRA[canal], pila_actual, base, nodos)
+                    continue
                 destino = material + "." + cp.CANALES[canal][1]
                 salida = textura + (".outColor" if canal == "color_base" else ".outColor" + LETRA[canal])
                 if (cmds.listConnections(destino, source=True, destination=False, plugs=True) or [None])[0] != salida:
@@ -953,7 +1015,7 @@ def hornear(objeto, resolucion=1024, carpeta=None):
         grupo = next((n for n in red_de(t) if cmds.nodeType(n) == "shadingEngine"), None)
         if grupo:
             _conectar_grupo(grupo, vivo, material)
-        info = {"uuids": cmds.ls(nodos, uuid=True) or [], "huella": cp.huella(leer_pila(t)),
+        info = {"uuids": cmds.ls(nodos, uuid=True) or [], "huella": cp.huella(pila_actual),
                 "resolucion": int(resolucion), "version": version,
                 "fecha": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "archivos": {k: _ruta_para_nodo(v) for k, v in archivos.items()}}

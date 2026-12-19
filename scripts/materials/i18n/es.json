@@ -468,5 +468,12 @@
  "cap_var_rugosidad": "Variación de rugosidad",
  "cap_var_rugosidad_ayuda": "Manchas que suben y bajan la rugosidad de la capa (zonas más mates y más brillantes).",
  "cap_var_escala": "Tamaño de las manchas",
- "cap_var_escala_ayuda": "Tamaño en cm de las manchas de variación."
+ "cap_var_escala_ayuda": "Tamaño en cm de las manchas de variación.",
+ "cap_canal_altura": "Altura",
+ "cap_altura": "Altura:",
+ "cap_altura_ayuda": "Altura de la capa para el relieve: 0,5 es plano; más alto sobresale (pintura sobre metal), más bajo se hunde (saltados, arañazos).",
+ "cap_var_altura": "Variación de altura",
+ "cap_var_altura_ayuda": "Manchas que suben y bajan la altura de la capa: textura de superficie (piel de naranja, poros, golpes).",
+ "cap_relieve": "Relieve:",
+ "cap_relieve_ayuda": "Profundidad del relieve que sale de las alturas de las capas (0 = sin relieve). Se ve en el render y en el visor horneado."
 }

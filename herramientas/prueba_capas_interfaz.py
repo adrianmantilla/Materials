@@ -200,7 +200,7 @@ def main():
     pila = cm.leer_pila(bidon)
     comprobar([c["nombre"] for c in pila["capas"]] == ["Acero cepillado", "Pintura de coche roja", "Óxido", "Polvo"],
               "orden y nombres: {}".format([c["nombre"] for c in pila["capas"]]))
-    comprobar(pila["capas"][3]["canales"] == ["color_base", "rugosidad"], "el polvo no toca el metal")
+    comprobar("metal" not in pila["capas"][3]["canales"], "el polvo no toca el metal")
     comprobar(p.lista.item(0).text().startswith("Polvo"), "en la lista, arriba la capa de encima")
     datos["nodos"] = len(cm.red_de(bidon))
     for capa in pila["capas"]:
@@ -238,6 +238,22 @@ def main():
     comprobar(abs(cm.leer_pila(bidon)["capas"][3]["valores"]["rugosidad"] - 0.8) < 1e-6, "rugosidad nueva en el objeto")
     p.boton_color._en_vivo("#c8b89a")
     compilar("cambiar color")
+
+    # relieve (fase 4b): subir la altura de la capa monta un aiBump2d; volver a 0,5 lo quita
+    def bumps():
+        return [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiBump2d"]
+    comprobar(not bumps(), "sin alturas distintas no hay relieve")
+    p.d_altura.caja.setValue(0.7)
+    p.d_var_altura.caja.setValue(0.3)
+    p.caja_relieve.setValue(0.5)
+    compilar("subir la altura")
+    comprobar(len(bumps()) == 1, "la altura de la capa monta un aiBump2d")
+    comprobar(abs(cm.leer_pila(bidon)["relieve"] - 0.5) < 1e-6, "relieve de la pila guardado en el objeto")
+    render("fase4b_interfaz_relieve")
+    p.d_altura.caja.setValue(0.5)
+    p.d_var_altura.caja.setValue(0.0)
+    compilar("altura plana")
+    comprobar(not bumps(), "con la altura plana se quita el aiBump2d")
 
     # ocultar el óxido con la casilla y volver a enseñarlo
     item = p.lista.item(1)

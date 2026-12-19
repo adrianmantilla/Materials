@@ -186,7 +186,7 @@ class PruebaCapas(unittest.TestCase):
         self.compilar_ya()
         polvo = self.ultima_pila()["capas"][2]
         self.assertEqual(polvo["nombre"], "Polvo")
-        self.assertEqual(polvo["canales"], ["color_base", "rugosidad"])
+        self.assertEqual(polvo["canales"], ["color_base", "rugosidad", "altura"])
         self.assertAlmostEqual(polvo["opacidad"], 0.5)
         self.assertEqual(polvo["mascara"]["eje"], "+Y")
 
@@ -197,6 +197,17 @@ class PruebaCapas(unittest.TestCase):
         self.compilar_ya()
         self.assertEqual(len(self.servicios.compilaciones), antes + 1)
         self.assertAlmostEqual(self.ultima_pila()["capas"][2]["valores"]["rugosidad"], 0.4)
+
+        # relieve: altura y variación de altura de la capa, profundidad de la pila
+        self.p.d_altura.cambiado.emit(0.7)
+        self.p.d_var_altura.cambiado.emit(0.3)
+        self.p.caja_relieve.setValue(0.6)
+        self.compilar_ya()
+        pila = self.ultima_pila()
+        self.assertAlmostEqual(pila["capas"][2]["valores"]["altura"], 0.7)
+        self.assertAlmostEqual(pila["capas"][2]["variacion"]["altura"], 0.3)
+        self.assertAlmostEqual(pila["relieve"], 0.6)
+        self.assertTrue(cp.tiene_relieve(pila))
 
         # ocultar con la casilla, subir/bajar y borrar
         self.p.lista.item(0).setCheckState(QtCore.Qt.Unchecked)

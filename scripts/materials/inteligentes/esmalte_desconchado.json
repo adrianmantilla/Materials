@@ -9,18 +9,21 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c1",
     "mascara": null,
     "nombre": "Óxido de fondo",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#5a3826",
      "metal": 0.0,
      "rugosidad": 0.85
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.3,
      "escala": 4.0,
      "rugosidad": 0.1
@@ -31,7 +34,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c2",
     "mascara": {
@@ -51,11 +55,13 @@
     "nombre": "Esmalte",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#d6d0c3",
      "metal": 0.0,
      "rugosidad": 0.25
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.04,
      "escala": 20.0,
      "rugosidad": 0.1
@@ -66,7 +72,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c3",
     "mascara": {
@@ -86,11 +93,13 @@
     "nombre": "Saltados",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#4a3a30",
      "metal": 0.3,
      "rugosidad": 0.6
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.4,
      "escala": 1.5,
      "rugosidad": 0.2
@@ -120,11 +129,13 @@
     "nombre": "Mugre en rincones",
     "opacidad": 0.6,
     "valores": {
+     "altura": 0.5,
      "color_base": "#4a3d2c",
      "metal": 0.0,
      "rugosidad": 0.9
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.3,
      "escala": 5.0,
      "rugosidad": 0.1
@@ -132,7 +143,8 @@
     "visible": true
    }
   ],
-  "formato": 1
+  "formato": 1,
+  "relieve": 0.3
  },
  "tipo": "materials_capas_inteligente"
 }

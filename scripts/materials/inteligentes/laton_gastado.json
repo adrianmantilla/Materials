@@ -9,18 +9,21 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c1",
     "mascara": null,
     "nombre": "Latón",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#c6a458",
      "metal": 1.0,
      "rugosidad": 0.32
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.1,
      "escala": 6.0,
      "rugosidad": 0.25
@@ -31,7 +34,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c2",
     "mascara": {
@@ -51,6 +55,7 @@
     "nombre": "Latón apagado",
     "opacidad": 0.7,
     "valores": {
+     "altura": 0.5,
      "color_base": "#6f5a2c",
      "metal": 1.0,
      "rugosidad": 0.5
@@ -80,11 +85,13 @@
     "nombre": "Mugre en rincones",
     "opacidad": 0.8,
     "valores": {
+     "altura": 0.5,
      "color_base": "#2a251c",
      "metal": 0.0,
      "rugosidad": 0.9
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.3,
      "escala": 5.0,
      "rugosidad": 0.1
@@ -95,7 +102,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c4",
     "mascara": {
@@ -115,6 +123,7 @@
     "nombre": "Cantos pulidos",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#e8cf8a",
      "metal": 1.0,
      "rugosidad": 0.15
@@ -122,7 +131,8 @@
     "visible": true
    }
   ],
-  "formato": 1
+  "formato": 1,
+  "relieve": 0.3
  },
  "tipo": "materials_capas_inteligente"
 }

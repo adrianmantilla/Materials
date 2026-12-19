@@ -9,18 +9,21 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c1",
     "mascara": null,
     "nombre": "Madera vieja",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#7a6650",
      "metal": 0.0,
      "rugosidad": 0.8
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.3,
      "escala": 2.0,
      "rugosidad": 0.1
@@ -31,7 +34,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c2",
     "mascara": {
@@ -51,11 +55,13 @@
     "nombre": "Pintura blanca",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#ddd8cc",
      "metal": 0.0,
      "rugosidad": 0.55
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.06,
      "escala": 15.0,
      "rugosidad": 0.15
@@ -66,7 +72,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c3",
     "mascara": {
@@ -86,6 +93,7 @@
     "nombre": "Saltados sueltos",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#7a6650",
      "metal": 0.0,
      "rugosidad": 0.8
@@ -115,11 +123,13 @@
     "nombre": "Mugre en rincones",
     "opacidad": 0.8,
     "valores": {
+     "altura": 0.5,
      "color_base": "#3d342a",
      "metal": 0.0,
      "rugosidad": 0.9
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.3,
      "escala": 5.0,
      "rugosidad": 0.1
@@ -127,7 +137,8 @@
     "visible": true
    }
   ],
-  "formato": 1
+  "formato": 1,
+  "relieve": 0.3
  },
  "tipo": "materials_capas_inteligente"
 }

@@ -9,18 +9,21 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c1",
     "mascara": null,
     "nombre": "Cobre",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#a8643e",
      "metal": 1.0,
      "rugosidad": 0.35
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.15,
      "escala": 6.0,
      "rugosidad": 0.25
@@ -31,7 +34,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c2",
     "mascara": {
@@ -51,6 +55,7 @@
     "nombre": "Cobre oscurecido",
     "opacidad": 0.85,
     "valores": {
+     "altura": 0.5,
      "color_base": "#5a3220",
      "metal": 1.0,
      "rugosidad": 0.5
@@ -61,7 +66,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c3",
     "mascara": {
@@ -81,11 +87,13 @@
     "nombre": "Pátina en manchas",
     "opacidad": 0.6,
     "valores": {
+     "altura": 0.5,
      "color_base": "#7d8f80",
      "metal": 0.0,
      "rugosidad": 0.85
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.25,
      "escala": 3.0,
      "rugosidad": 0.1
@@ -96,7 +104,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c4",
     "mascara": {
@@ -116,11 +125,13 @@
     "nombre": "Pátina",
     "opacidad": 0.8,
     "valores": {
+     "altura": 0.5,
      "color_base": "#7a9484",
      "metal": 0.0,
      "rugosidad": 0.85
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.35,
      "escala": 2.5,
      "rugosidad": 0.1
@@ -131,7 +142,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c5",
     "mascara": {
@@ -151,6 +163,7 @@
     "nombre": "Cantos pulidos",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#e0a070",
      "metal": 1.0,
      "rugosidad": 0.18
@@ -158,7 +171,8 @@
     "visible": true
    }
   ],
-  "formato": 1
+  "formato": 1,
+  "relieve": 0.3
  },
  "tipo": "materials_capas_inteligente"
 }

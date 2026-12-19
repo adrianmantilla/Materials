@@ -52,7 +52,8 @@ class PruebasPila(unittest.TestCase):
         vieja = {"capas": [{"nombre": "Acero", "color": "#808890", "rugosidad": 0.3, "metal": 1.0}]}
         p = cp.normalizar(vieja)
         self.assertEqual(p["formato"], cp.FORMATO)
-        self.assertEqual(p["capas"][0]["valores"], {"color_base": "#808890", "rugosidad": 0.3, "metal": 1.0})
+        self.assertEqual(p["capas"][0]["valores"], {"color_base": "#808890", "rugosidad": 0.3, "metal": 1.0,
+                                                    "altura": 0.5})
         self.assertEqual(p["capas"][0]["id"], "c1")
 
     def test_normalizar_valores(self):
@@ -101,7 +102,7 @@ class PruebasPila(unittest.TestCase):
 
     def test_valores_de_receta(self):
         v = cp.valores_de_receta({"color": "#ff0000", "rugosidad": 0.2, "metal": 1})
-        self.assertEqual(v, {"color_base": "#ff0000", "rugosidad": 0.2, "metal": 1.0})
+        self.assertEqual(v, {"color_base": "#ff0000", "rugosidad": 0.2, "metal": 1.0, "altura": 0.5})
 
     def test_valor_lineal(self):
         r, g, b = cp.valor_lineal("color_base", "#ffffff")
@@ -245,6 +246,42 @@ class PruebasCalibracion(unittest.TestCase):
         self.assertNotEqual(a, cp.clave_calibracion(dict(m, radio=3.0), 100, [0, 0, 0, 1, 1, 1], [1, 1, 1]))
         self.assertNotEqual(a, cp.clave_calibracion(m, 101, [0, 0, 0, 1, 1, 1], [1, 1, 1]))
 
+
+
+class PruebasRelieve(unittest.TestCase):
+    def pila(self, altura_pintura=0.5):
+        p = cp.nueva_pila()
+        cp.nueva_capa(p, "Acero", {"color_base": "#888888", "rugosidad": 0.4, "metal": 1.0, "altura": 0.5})
+        cp.nueva_capa(p, "Pintura", {"color_base": "#9a2a1e", "rugosidad": 0.45, "metal": 0.0,
+                                     "altura": altura_pintura}, mascara=cp.nueva_mascara("bordes", invertir=True))
+        return cp.normalizar(p)
+
+    def test_sin_cambios_de_altura_no_hay_bump(self):
+        self.assertFalse(cp.tiene_relieve(self.pila()))
+
+    def test_capa_mas_alta_da_relieve(self):
+        p = self.pila(0.6)
+        self.assertTrue(cp.tiene_relieve(p))
+        p["relieve"] = 0.0
+        self.assertFalse(cp.tiene_relieve(cp.normalizar(p)))
+
+    def test_variacion_de_altura_da_relieve(self):
+        p = self.pila()
+        p["capas"][0]["variacion"] = {"altura": 0.3}
+        self.assertTrue(cp.tiene_relieve(cp.normalizar(p)))
+
+    def test_capa_sin_canal_altura_no_cuenta(self):
+        p = self.pila(0.8)
+        p["capas"][1]["canales"] = ["color_base", "rugosidad", "metal"]
+        self.assertFalse(cp.tiene_relieve(cp.normalizar(p)))
+
+    def test_pilas_viejas_sin_altura(self):
+        vieja = {"formato": 1, "capas": [{"nombre": "A", "canales": ["color_base", "rugosidad", "metal"],
+                                          "valores": {"color_base": "#808080", "rugosidad": 0.5, "metal": 0}}]}
+        p = cp.normalizar(vieja)
+        self.assertNotIn("altura", p["capas"][0]["canales"])
+        self.assertEqual(p["relieve"], cp.RELIEVE_DEFECTO)
+        self.assertFalse(cp.tiene_relieve(p))
 
 if __name__ == "__main__":
     unittest.main()

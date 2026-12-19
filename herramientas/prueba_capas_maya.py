@@ -16,6 +16,7 @@ import json
 import os
 import sys
 import traceback
+import time
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RAIZ, "scripts"))
@@ -264,8 +265,61 @@ def _pruebas(cmds, salida):
     print("\n9. Horneado para el visor (fase 3)")
     _horneado(cmds, cp, cm, f0, bidon, camara, salida, [otro, esfera])
 
+    print("\n10. Relieve por capa (fase 4b)")
+    _relieve(cmds, cp, cm, f0, bidon, camara, salida, [otro, esfera])
+
     cmds.file(rename=os.path.join(salida, "capas_fase1.ma"))
     cmds.file(save=True, type="mayaAscii")
+
+
+def _relieve(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
+    for n in ocultar:
+        if cmds.objExists(n):
+            cmds.setAttr(n + ".visibility", False)
+    pila = cm.leer_pila(bidon)
+    for c in pila["capas"]:
+        if "altura" not in c["canales"]:
+            c["canales"].append("altura")
+        c["valores"]["altura"] = 0.5
+    cm.compilar(bidon, pila)
+    vivo = cm.material_de(bidon)
+    normal = cm._atributo_normal(vivo)
+    comprobar(normal is not None, "el openPBRSurface tiene entrada de normal ({})".format(normal))
+    comprobar(not [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiBump2d"], "sin alturas distintas no hay bump")
+    plano = f0.render(cmds, camara, salida, "fase4b_sin_relieve")
+    # la pintura (capa 1) más alta que el acero: los saltados tienen canto
+    pila["capas"][0]["valores"]["altura"] = 0.3
+    pila["capas"][1]["valores"]["altura"] = 0.7
+    pila["capas"][0]["variacion"] = {"altura": 0.4, "escala": 3.0}
+    pila["relieve"] = 0.4
+    inicio = time.time()
+    cm.compilar(bidon, pila)
+    bumps = [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiBump2d"]
+    comprobar(len(bumps) == 1, "un aiBump2d con relieve")
+    comprobar(bool(bumps) and cm._conectado(vivo + "." + normal) == bumps[0], "el bump entra en la normal del material")
+    con = f0.render(cmds, camara, salida, "fase4b_con_relieve")
+    datos["tiempo_render_relieve"] = round(time.time() - inicio, 1)
+    if plano and con:
+        d = f0.diferencia_media(plano, con)
+        datos["diferencia_relieve"] = round(d, 2)
+        comprobar(d > 0.3, "el relieve se ve en el render ({:.2f})".format(d))
+    carpeta = os.path.join(salida, "horneado_relieve")
+    info = cm.hornear(bidon, 512, carpeta=carpeta)
+    horneado = info["material"]
+    b = cm._conectado(horneado + "." + normal)
+    comprobar(b is not None and cmds.nodeType(b) == "bump2d", "el material horneado lleva bump2d para el visor")
+    extremos = _extremos_exr(cm, os.path.join(carpeta, "rugosidad_metal_{:03d}.exr".format(info["version"])))
+    if extremos and len(extremos[1]) > 2:
+        datos["extremos_altura"] = (extremos[0][2], extremos[1][2])
+        comprobar(extremos[1][2] - extremos[0][2] > 0.1, "la altura se hornea en el canal B ({})".format(
+            datos["extremos_altura"]))
+    # quitar el relieve quita el bump (vivo y, al rehornear, horneado)
+    pila["relieve"] = 0.0
+    cm.compilar(bidon, pila)
+    comprobar(not [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiBump2d"], "relieve 0 = sin bump")
+    comprobar(cm._conectado(vivo + "." + normal) is None, "y la normal del material queda libre")
+    info = cm.hornear(bidon, 512, carpeta=carpeta)
+    comprobar(cm._conectado(info["material"] + "." + normal) is None, "rehornear sin relieve quita el bump2d")
 
 
 def _horneado(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
@@ -292,8 +346,6 @@ def _horneado(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
             datos["extremos_" + archivo] = extremos
             comprobar(max(extremos[1]) <= 1.0 and min(extremos[0]) >= 0.0,
                       "{} acotada a 0..1 (mín {}, máx {})".format(archivo, extremos[0], extremos[1]))
-            if archivo == "rugosidad_metal" and len(extremos[1]) > 2:
-                comprobar(extremos[1][2] == 0.0, "canal B vacío en rugosidad_metal")
         else:
             comprobar(False, "oiiotool lee {}".format(os.path.basename(ruta)))
     comprobar(info["huella"] == cp.huella(cm.leer_pila(bidon)), "la huella del horneado es la de la pila")

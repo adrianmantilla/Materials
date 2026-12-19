@@ -33,8 +33,12 @@ CANALES = {
     "color_base": ("rgb", "baseColor", "#808080"),
     "rugosidad": ("float", "specularRoughness", 0.5),
     "metal": ("float", "baseMetalness", 0.0),
+    # altura de la capa (0,5 = neutra): no va a un atributo del material sino a un bump de
+    # Arnold; ver tiene_relieve() y el «relieve» de la pila (cm para la altura 0..1)
+    "altura": ("float", None, 0.5),
 }
-ORDEN_CANALES = ("color_base", "rugosidad", "metal")
+ORDEN_CANALES = ("color_base", "rugosidad", "metal", "altura")
+RELIEVE_DEFECTO = 0.3   # cm de relieve entre altura 0 y 1
 
 # Cuántas capas caben en un nodo aiLayerRgba / aiLayerFloat: 8 huecos, el primero es el
 # fondo (o la salida del nodo anterior de la cadena).
@@ -60,7 +64,7 @@ CALIBRABLES = ("bordes", "huecos", "ruido")
 VERSION_SENAL = {"huecos": 2}
 # Variación de una capa: manchas de ruido que aclaran y oscurecen su color y suben y bajan
 # su rugosidad (sin ella, una capa es un valor plano). Solo se guarda si alguna es > 0.
-VARIACION_DEFECTO = {"color": 0.0, "rugosidad": 0.0, "escala": 20.0}
+VARIACION_DEFECTO = {"color": 0.0, "rugosidad": 0.0, "altura": 0.0, "escala": 20.0}
 FILTROS_DEFECTO = {"invertir": False, "ruido_borde": 0.0, "escala_ruido": 4.0, "nivel": [0.0, 1.0],
                    "contraste": 0.0}
 
@@ -80,7 +84,7 @@ def _acotar(v, a=0.0, b=1.0):
 # ---------------------------------------------------------------- crear
 
 def nueva_pila():
-    return {"formato": FORMATO, "capas": []}
+    return {"formato": FORMATO, "capas": [], "relieve": RELIEVE_DEFECTO}
 
 
 def _nuevo_id(pila):
@@ -95,7 +99,7 @@ def valores_de_receta(receta):
     """Los canales de una capa a partir de una receta de Materials (se copian, no se enlazan)."""
     return {"color_base": receta.get("color", CANALES["color_base"][2]),
             "rugosidad": _acotar(receta.get("rugosidad", 0.5)),
-            "metal": _acotar(receta.get("metal", 0.0))}
+            "metal": _acotar(receta.get("metal", 0.0)), "altura": 0.5}
 
 
 def nueva_mascara(generador, **parametros):
@@ -165,8 +169,9 @@ def normalizar_variacion(v):
     if not isinstance(v, dict):
         return None
     salida = {"color": _acotar(v.get("color", 0.0)), "rugosidad": _acotar(v.get("rugosidad", 0.0)),
+              "altura": _acotar(v.get("altura", 0.0)),
               "escala": _acotar(v.get("escala", VARIACION_DEFECTO["escala"]), 0.01, 10000.0)}
-    if salida["color"] <= 0.0 and salida["rugosidad"] <= 0.0:
+    if salida["color"] <= 0.0 and salida["rugosidad"] <= 0.0 and salida["altura"] <= 0.0:
         return None
     return salida
 
@@ -174,7 +179,7 @@ def normalizar_variacion(v):
 def variacion_de(capa, canal):
     """Cuánto varía ``canal`` en la capa (0 = plano). El metal no varía."""
     v = capa.get("variacion") or {}
-    return float(v.get({"color_base": "color", "rugosidad": "rugosidad"}.get(canal, ""), 0.0))
+    return float(v.get({"color_base": "color", "rugosidad": "rugosidad", "altura": "altura"}.get(canal, ""), 0.0))
 
 
 def normalizar_capa(capa):
@@ -229,7 +234,8 @@ def normalizar(pila):
             c["id"] = _nuevo_id({"capas": capas})
         usados.add(c["id"])
         capas.append(c)
-    return {"formato": FORMATO, "capas": capas}
+    return {"formato": FORMATO, "capas": capas,
+            "relieve": _acotar(pila.get("relieve", RELIEVE_DEFECTO), 0.0, 100.0)}
 
 
 def a_json(pila):
@@ -289,6 +295,18 @@ def plan_canal(pila, canal):
     if canal not in CANALES:
         raise ErrorPila("canal desconocido: {}".format(canal))
     return [(c, c["valores"][canal]) for c in pila["capas"] if c["visible"] and canal in c["canales"]]
+
+
+def tiene_relieve(pila):
+    """¿Hace falta bump? Solo si alguna capa visible cambia la altura (valor distinto del
+    fondo o con variación de altura) y el relieve de la pila no es 0."""
+    if float(pila.get("relieve", RELIEVE_DEFECTO)) <= 0.0:
+        return False
+    fondo = CANALES["altura"][2]
+    for c, valor in plan_canal(pila, "altura"):
+        if abs(float(valor) - fondo) > 1e-4 or variacion_de(c, "altura") > 0.0:
+            return True
+    return False
 
 
 def valor_lineal(canal, valor):

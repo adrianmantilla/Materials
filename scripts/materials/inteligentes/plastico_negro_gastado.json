@@ -9,18 +9,21 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c1",
     "mascara": null,
     "nombre": "Plástico negro",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#1e1e20",
      "metal": 0.0,
      "rugosidad": 0.2
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.08,
      "escala": 10.0,
      "rugosidad": 0.15
@@ -31,7 +34,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c2",
     "mascara": {
@@ -51,6 +55,7 @@
     "nombre": "Cantos blanqueados",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#6b6a67",
      "metal": 0.0,
      "rugosidad": 0.7
@@ -80,11 +85,13 @@
     "nombre": "Polvo",
     "opacidad": 0.85,
     "valores": {
+     "altura": 0.5,
      "color_base": "#8a8378",
      "metal": 0.0,
      "rugosidad": 0.92
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.2,
      "escala": 10.0,
      "rugosidad": 0.0
@@ -92,7 +99,8 @@
     "visible": true
    }
   ],
-  "formato": 1
+  "formato": 1,
+  "relieve": 0.3
  },
  "tipo": "materials_capas_inteligente"
 }

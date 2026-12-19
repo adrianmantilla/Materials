@@ -187,6 +187,15 @@ class PestanaCapas(QtWidgets.QWidget):
             fila.addWidget(b)
         fila.addStretch(1)
         dentro.addLayout(fila)
+        fila = QtWidgets.QHBoxLayout()
+        etiqueta = QtWidgets.QLabel(t("cap_relieve"))
+        self.caja_relieve = self._caja(0.0, 100.0, 2, " cm", self._cambiar_relieve)
+        self.caja_relieve.setSingleStep(0.05)
+        for w in (etiqueta, self.caja_relieve):
+            w.setToolTip(t("cap_relieve_ayuda"))
+            fila.addWidget(w)
+        fila.addStretch(1)
+        dentro.addLayout(fila)
         capa.addWidget(marco)
 
         # Propiedades de la capa
@@ -208,6 +217,10 @@ class PestanaCapas(QtWidgets.QWidget):
         self.d_metal = Deslizador()
         self.d_metal.cambiado.connect(lambda v: self._cambiar_valor("metal", v))
         f.addRow(t("cap_metal"), self.d_metal)
+        self.d_altura = Deslizador()
+        self.d_altura.setToolTip(t("cap_altura_ayuda"))
+        self.d_altura.cambiado.connect(lambda v: self._cambiar_valor("altura", v))
+        f.addRow(t("cap_altura"), self.d_altura)
         fila = QtWidgets.QHBoxLayout()
         self.casillas_canal = {}
         for canal in cp.ORDEN_CANALES:
@@ -225,6 +238,10 @@ class PestanaCapas(QtWidgets.QWidget):
         self.d_var_rugosidad.setToolTip(t("cap_var_rugosidad_ayuda"))
         self.d_var_rugosidad.cambiado.connect(lambda v: self._cambiar_variacion("rugosidad", v))
         f.addRow(t("cap_var_rugosidad"), self.d_var_rugosidad)
+        self.d_var_altura = Deslizador()
+        self.d_var_altura.setToolTip(t("cap_var_altura_ayuda"))
+        self.d_var_altura.cambiado.connect(lambda v: self._cambiar_variacion("altura", v))
+        f.addRow(t("cap_var_altura"), self.d_var_altura)
         self.caja_var_escala = self._caja(0.1, 1000.0, 1, " cm", lambda v: self._cambiar_variacion("escala", v))
         self.caja_var_escala.setToolTip(t("cap_var_escala_ayuda"))
         f.addRow(t("cap_var_escala"), self.caja_var_escala)
@@ -318,8 +335,11 @@ class PestanaCapas(QtWidgets.QWidget):
         hay_objeto = self.objeto is not None
         nombre = self.objeto.split("|")[-1] if hay_objeto else None
         self.etiqueta_objeto.setText(t("cap_objeto", objeto=nombre) if hay_objeto else t("cap_sin_objeto"))
-        for w in (self.boton_reconstruir, self.boton_quitar_todo, self.lista, self.boton_receta):
+        for w in (self.boton_reconstruir, self.boton_quitar_todo, self.lista, self.boton_receta, self.caja_relieve):
             w.setEnabled(hay_objeto)
+        self._cargando = True
+        self.caja_relieve.setValue(self.pila.get("relieve", cp.RELIEVE_DEFECTO))
+        self._cargando = False
         self._rellenar_lista()
         self._poner_controles()
         self._poner_visor()
@@ -499,11 +519,13 @@ class PestanaCapas(QtWidgets.QWidget):
         self.boton_color.poner(c["valores"]["color_base"])
         self.d_rugosidad.poner(c["valores"]["rugosidad"])
         self.d_metal.poner(c["valores"]["metal"])
+        self.d_altura.poner(c["valores"].get("altura", 0.5))
         for canal, casilla in self.casillas_canal.items():
             casilla.setChecked(canal in c["canales"])
         v = c.get("variacion") or cp.VARIACION_DEFECTO
         self.d_var_color.poner(v["color"])
         self.d_var_rugosidad.poner(v["rugosidad"])
+        self.d_var_altura.poner(v.get("altura", 0.0))
         self.caja_var_escala.setValue(v["escala"])
         m = c.get("mascara")
         g = m["generador"] if m else ""
@@ -591,6 +613,12 @@ class PestanaCapas(QtWidgets.QWidget):
             c["variacion"] = v
         else:
             c.pop("variacion", None)
+        self._tocar(lista=False)
+
+    def _cambiar_relieve(self, valor):
+        if self._cargando or abs(self.pila.get("relieve", cp.RELIEVE_DEFECTO) - valor) < 1e-6:
+            return
+        self.pila["relieve"] = valor
         self._tocar(lista=False)
 
     def _cambiar_canales(self):

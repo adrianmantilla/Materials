@@ -9,18 +9,21 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c1",
     "mascara": null,
     "nombre": "Hierro fundido",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#55524e",
      "metal": 1.0,
      "rugosidad": 0.55
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.1,
      "escala": 3.0,
      "rugosidad": 0.2
@@ -31,7 +34,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c2",
     "mascara": {
@@ -51,11 +55,13 @@
     "nombre": "Pintura negra",
     "opacidad": 1.0,
     "valores": {
+     "altura": 0.5,
      "color_base": "#1d1d1d",
      "metal": 0.0,
      "rugosidad": 0.35
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.1,
      "escala": 20.0,
      "rugosidad": 0.25
@@ -66,7 +72,8 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal"
+     "metal",
+     "altura"
     ],
     "id": "c3",
     "mascara": {
@@ -86,11 +93,13 @@
     "nombre": "Óxido",
     "opacidad": 0.85,
     "valores": {
+     "altura": 0.5,
      "color_base": "#5a3a28",
      "metal": 0.0,
      "rugosidad": 0.85
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.25,
      "escala": 6.0,
      "rugosidad": 0.2
@@ -120,11 +129,13 @@
     "nombre": "Polvo",
     "opacidad": 0.85,
     "valores": {
+     "altura": 0.5,
      "color_base": "#8f877a",
      "metal": 0.0,
      "rugosidad": 0.92
     },
     "variacion": {
+     "altura": 0.0,
      "color": 0.2,
      "escala": 10.0,
      "rugosidad": 0.0
@@ -132,7 +143,8 @@
     "visible": true
    }
   ],
-  "formato": 1
+  "formato": 1,
+  "relieve": 0.3
  },
  "tipo": "materials_capas_inteligente"
 }
