@@ -25,8 +25,8 @@ ID = Qt.UserRole
 GENERADORES = ("", "bordes", "huecos", "direccion", "altura", "ruido", "textura", "capa")
 # Qué controles enseña cada generador además de cantidad y dureza
 CONTROLES = {
-    "bordes": ("radio",),
-    "huecos": ("radio",),
+    "bordes": ("radio", "suavizado"),
+    "huecos": ("radio", "suavizado"),
     "direccion": ("eje",),
     "altura": ("desde", "hasta"),
     "ruido": ("escala",),
@@ -288,6 +288,10 @@ class PestanaCapas(QtWidgets.QWidget):
         self.caja_radio = self._caja(0.1, 200.0, 1, " cm", lambda v: self._cambiar_mascara("radio", v))
         self.caja_radio.setToolTip(t("cap_radio_ayuda"))
         fila_form("radio", self.caja_radio)
+        self.caja_suavizado = self._caja(0.0, 100.0, 1, " cm", lambda v: self._cambiar_mascara("suavizado", v))
+        self.caja_suavizado.setSpecialValueText(t("cap_suavizado_vivo"))
+        self.caja_suavizado.setToolTip(t("cap_suavizado_ayuda"))
+        fila_form("suavizado", self.caja_suavizado)
         self.combo_grunge = self._combo_grunge()
         self.combo_grunge.setToolTip(t("cap_grunge_ayuda"))
         self.combo_grunge.currentIndexChanged.connect(lambda _: self._cambiar_grunge("grunge", "escala"))
@@ -579,6 +583,7 @@ class PestanaCapas(QtWidgets.QWidget):
             self.d_cantidad.poner(m.get("cantidad", 0.5) * 100.0)
             self.d_dureza.poner(m.get("dureza", 0.5))
             self.caja_radio.setValue(m.get("radio", 2.5))
+            self.caja_suavizado.setValue(m.get("suavizado", 0.0))
             self.caja_escala.setValue(m.get("escala", 10.0))
             self.combo_eje.setCurrentIndex(max(0, self.combo_eje.findData(m.get("eje", "+Y"))))
             self.caja_desde.setValue(m.get("desde", 0.0))
@@ -617,7 +622,7 @@ class PestanaCapas(QtWidgets.QWidget):
             if clave in ("cantidad", "dureza"):
                 ver = (bool(generador) and generador not in ("altura", "capa") or
                        (clave == "dureza" and generador == "altura"))
-            elif clave in ("radio", "escala", "eje", "desde", "hasta", "grunge", "capa", "modo"):
+            elif clave in ("radio", "escala", "eje", "desde", "hasta", "grunge", "capa", "modo", "suavizado"):
                 ver = clave in propios
             elif clave == "ancho":
                 ver = clave in propios and self.combo_modo.currentData() == "alrededor"

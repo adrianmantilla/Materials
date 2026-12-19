@@ -276,6 +276,9 @@ def _pruebas(cmds, salida):
     print("\n12. Máscara según otra capa (fase 4b)")
     _segun_capa(cmds, cp, cm, f0, bidon, camara, salida)
 
+    print("\n13. Mapas de malla suavizados (fase 4b)")
+    _mapas_malla(cmds, cp, cm, f0, bidon, camara, salida)
+
     cmds.file(rename=os.path.join(salida, "capas_fase1.ma"))
     cmds.file(save=True, type="mayaAscii")
 
@@ -344,6 +347,55 @@ def _relieve(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     comprobar(cm._conectado(info["material"] + "." + normal) is None, "rehornear sin relieve quita el bump2d")
     pila["capas"] = [c for c in pila["capas"] if c["nombre"] != "Saltados"]
     cm.compilar(bidon, pila)
+
+
+def _mapas_malla(cmds, cp, cm, f0, bidon, camara, salida):
+    pila = cm.leer_pila(bidon)
+    con_mapa = [c for c in pila["capas"] if c.get("mascara") and c["mascara"]["generador"] in ("bordes", "huecos")]
+    comprobar(bool(con_mapa), "hay capas de bordes o huecos ({})".format([c["nombre"] for c in con_mapa]))
+    inicio = time.time()
+    vivo = f0.render(cmds, camara, salida, "fase4b_mapas_vivo")
+    datos["render_vivo"] = round(time.time() - inicio, 1)
+    for c in con_mapa:
+        c["mascara"]["suavizado"] = 1.5
+    inicio = time.time()
+    cm.compilar(bidon, pila)
+    datos["compilar_mapas_primera"] = round(time.time() - inicio, 1)
+    imagenes = [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "file" and n.endswith("_mapa")]
+    comprobar(len(imagenes) == len(con_mapa), "una textura de mapa por máscara ({})".format(len(imagenes)))
+    vivos = [n for n in cm.red_de(bidon) if cmds.nodeType(n) in ("aiCurvature", "aiAmbientOcclusion")]
+    comprobar(not vivos, "sin curvatura ni AO en vivo ({})".format(vivos))
+    carpeta = os.path.join(cm.carpeta_horneado(bidon), "mapas")
+    mapas = sorted(os.listdir(carpeta)) if os.path.isdir(carpeta) else []
+    comprobar(len([f for f in mapas if f.endswith(".exr")]) >= len(con_mapa), "mapas en {}: {}".format(carpeta, mapas))
+    for f in mapas:
+        e = _extremos_exr(cm, os.path.join(carpeta, f))
+        datos.setdefault("extremos_mapas", {})[f] = e
+    inicio = time.time()
+    cm.compilar(bidon, pila)
+    datos["compilar_mapas_segunda"] = round(time.time() - inicio, 1)
+    comprobar(datos["compilar_mapas_segunda"] < max(datos["compilar_mapas_primera"] * 0.6, 3.0),
+              "la segunda compilación reutiliza los mapas ({} s frente a {} s)".format(
+                  datos["compilar_mapas_segunda"], datos["compilar_mapas_primera"]))
+    inicio = time.time()
+    mapa = f0.render(cmds, camara, salida, "fase4b_mapas_suavizados")
+    datos["render_mapas"] = round(time.time() - inicio, 1)
+    if vivo and mapa:
+        d = f0.diferencia_media(vivo, mapa, CAJA_BIDON)
+        datos["diferencia_vivo_mapas"] = round(d, 2)
+        comprobar(d < 25.0, "con mapas el bidón se parece al vivo ({:.2f})".format(d))
+    forma = (cmds.listRelatives(camara, shapes=True) or [camara])[0]
+    focal = cmds.getAttr(forma + ".focalLength")
+    cmds.setAttr(forma + ".focalLength", focal * 3.0)
+    f0.render(cmds, camara, salida, "fase4b_mapas_cerca")
+    cmds.setAttr(forma + ".focalLength", focal)
+    # más suavizado = otro mapa (y el viejo se borra)
+    for c in con_mapa:
+        c["mascara"]["suavizado"] = 4.0
+    cm.compilar(bidon, pila)
+    f0.render(cmds, camara, salida, "fase4b_mapas_suavizado_4cm")
+    nuevos = sorted(os.listdir(carpeta))
+    comprobar(len(nuevos) == len(mapas) and nuevos != mapas, "suavizado nuevo = mapas nuevos ({})".format(nuevos))
 
 
 def _segun_capa(cmds, cp, cm, f0, bidon, camara, salida):

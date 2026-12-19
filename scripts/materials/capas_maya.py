@@ -249,6 +249,17 @@ def _generador(red, capa_id, m):
     global INDICE_N
     g = m["generador"]
     suf = capa_id + "_" + g
+    if g in GENERADORES_MAPA and m.get("suavizado", 0.0) > 0.0:
+        # mapa de malla horneado y difuminado (fase 4b): una textura en las UV en vez de
+        # lanzar rayos en cada muestra del render
+        imagen = red.nodo("file", suf + "_mapa", asTexture=True, isColorManaged=True)
+        cmds.setAttr(imagen + ".fileTextureName", _ruta_para_nodo(mapa_malla(red.objeto, m)), type="string")
+        cmds.setAttr(imagen + ".ignoreColorSpaceFileRules", 1)
+        try:
+            cmds.setAttr(imagen + ".colorSpace", "Raw", type="string")
+        except RuntimeError:
+            pass
+        return imagen + ".outColorR", None
     if g == "bordes":
         n = red.utilidad("aiCurvature", suf)
         _enum(n, "output", "convex")
@@ -296,6 +307,174 @@ def _generador(red, capa_id, m):
     if g == "textura":
         return _grunge(red, suf, m["grunge"], m["escala"], capa_id) + ".outColorR", None
     raise cp.ErrorPila("generador desconocido: {}".format(g))
+
+
+# ---------------------------------------------------------------- mapas de malla (fase 4b)
+#
+# Con «suavizado» > 0, bordes y huecos no se calculan en vivo: la señal se hornea una vez a
+# una textura (con muchas muestras: sin ruido), se rellenan los huecos entre islas UV y se
+# difumina «suavizado» cm con el oiiotool de MtoA. Es lo que hace Painter con sus mapas de
+# curvatura y AO: desgaste más ancho y suave, y un render mucho más barato (sobre todo con
+# relieve, que evalúa la red tres veces). Los mapas se guardan en
+# <proyecto>/sourceimages/capas/<objeto>/mapas y se reutilizan mientras no cambie la malla.
+
+GENERADORES_MAPA = ("bordes", "huecos")
+RESOLUCION_MAPA = 1024
+MUESTRAS_MAPA = {"aiAmbientOcclusion": 48, "aiCurvature": 16}
+
+
+def _stats(herramienta, ruta, clave="Stats Avg:"):
+    import subprocess
+    try:
+        texto = subprocess.run([herramienta, "--stats", ruta], capture_output=True, text=True, timeout=120).stdout
+    except Exception:
+        return None
+    for linea in texto.splitlines():
+        linea = linea.strip()
+        if linea.startswith(clave):
+            try:
+                return [float(x) for x in linea[len(clave):].split()]
+            except ValueError:
+                return None
+    return None
+
+
+def _hornear_crudo(t, plug, resolucion, carpeta, nombre, muestras=3):
+    """Hornea un float tal cual (sin acotar ni extender bordes) a EXR. Devuelve la ruta."""
+    import glob
+    import os
+    import shutil
+    plano = cmds.shadingNode("aiFlat", asShader=True, name="CP_mapa_" + nombre)
+    temporal = os.path.join(carpeta, "_" + nombre)
+    shutil.rmtree(temporal, ignore_errors=True)
+    os.makedirs(temporal)
+    try:
+        for c in "RGB":
+            cmds.connectAttr(plug, plano + ".color" + c)
+        cmds.select(t, replace=True)
+        cmds.arnoldRenderToTexture(folder=temporal, shader=plano, resolution=resolucion, aa_samples=muestras,
+                                   normal_offset=0.1, extend_edges=False)
+        hechos = sorted(glob.glob(os.path.join(temporal, "*.exr")))
+        if not hechos:
+            raise cp.ErrorPila("Arnold no ha horneado el mapa {} (¿el objeto tiene UV?)".format(nombre))
+        destino = os.path.join(carpeta, nombre + ".exr")
+        shutil.move(hechos[-1], destino)
+        return destino
+    finally:
+        cmds.delete(plano)
+        shutil.rmtree(temporal, ignore_errors=True)
+
+
+def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
+    """Ruta del mapa de malla (EXR) de la máscara ``m``: lo hornea si no existe."""
+    import hashlib
+    import os
+    import shutil
+    import subprocess
+    import tempfile
+    t = _transform(objeto)
+    base = dict(m)
+    base["suavizado"] = 0.0
+    clave = "{}|{:.3f}|{}".format(clave_calibracion(t, base), float(m.get("suavizado", 0.0)), resolucion)
+    huella = hashlib.sha1(clave.encode("utf-8")).hexdigest()[:10]
+    carpeta = os.path.join(carpeta_horneado(t), "mapas")
+    ruta = os.path.join(carpeta, "{}_{}.exr".format(m["generador"], huella))
+    if os.path.exists(ruta):
+        return ruta
+    herramienta = _oiiotool()
+    if not herramienta:
+        raise cp.ErrorPila("Falta el oiiotool de MtoA: sin él no se pueden suavizar los mapas de malla.")
+    comprobar_uv(t)
+    os.makedirs(carpeta, exist_ok=True)
+    trabajo = tempfile.mkdtemp(prefix="materials_mapa_")
+    seleccion = cmds.ls(selection=True, long=True) or []
+    red = _Red(t)
+    grabando = cmds.undoInfo(query=True, state=True)
+    if grabando:
+        cmds.undoInfo(stateWithoutFlush=False)
+    try:
+        try:
+            import mtoa.core
+            mtoa.core.createOptions()
+        except Exception:
+            pass
+        formas = cmds.listRelatives(t, shapes=True, noIntermediate=True, fullPath=True) or []
+        if formas and not cmds.listConnections(formas[0], type="shadingEngine"):
+            cmds.sets(t, edit=True, forceElement="initialShadingGroup")
+        origen, _ = _generador(red, "mapa", base)
+        for n in red.nodos:
+            if cmds.nodeType(n) in MUESTRAS_MAPA and _hay(n, "samples"):
+                cmds.setAttr(n + ".samples", MUESTRAS_MAPA[cmds.nodeType(n)])
+        uno = red.utilidad("aiRange", "mapa_uno")
+        cmds.setAttr(uno + ".input", 1, 1, 1, type="double3")
+        senal = _hornear_crudo(t, origen, resolucion, trabajo, "senal")
+        cobertura = _hornear_crudo(t, uno + ".outColorR", resolucion, trabajo, "cobertura", muestras=1)
+        # texeles por cm: resolución · √(fracción de la textura ocupada / área del objeto)
+        fraccion = (_stats(herramienta, cobertura) or [0.5])[0]
+        try:
+            area = float(cmds.polyEvaluate(t, worldArea=True))
+        except Exception:
+            area = 0.0
+        densidad = resolucion * (max(fraccion, 1e-4) / area) ** 0.5 if area > 0 else resolucion / 100.0
+        sigma = max(float(m.get("suavizado", 0.0)) * densidad, 0.5)
+        # difuminar a una resolución menor si el radio es grande (el blur de oiiotool es 2D)
+        reduccion = max(1, int(sigma / 3.0))
+        pequena = max(16, resolucion // reduccion)
+        sigma_p = sigma * pequena / float(resolucion)
+        nucleo = max(3, 2 * int(3.0 * sigma_p) + 1)
+        orden = [herramienta, senal, "--ch", "R,G=R,B=R", cobertura, "--ch", "A=R", "--chappend", "--fillholes"]
+        if pequena < resolucion:
+            orden += ["--resize", "{0}x{0}".format(pequena)]
+        orden += ["--blur", "{0}x{0}".format(nucleo)]
+        if pequena < resolucion:
+            orden += ["--resize", "{0}x{0}".format(resolucion)]
+        temporal = ruta + ".tmp.exr"
+        orden += ["--ch", "R,G,B", "-d", "half", "-o", temporal]
+        resultado = subprocess.run(orden, capture_output=True, text=True, timeout=300)
+        if resultado.returncode != 0 or not os.path.exists(temporal):
+            raise cp.ErrorPila("oiiotool no pudo suavizar el mapa: {}".format((resultado.stderr or "")[-400:]))
+        os.replace(temporal, ruta)
+        # los mapas viejos del mismo generador sobran
+        for viejo in os.listdir(carpeta):
+            if viejo.startswith(m["generador"] + "_") and not viejo.startswith(os.path.basename(ruta)[:-4]):
+                try:
+                    os.remove(os.path.join(carpeta, viejo))
+                except OSError:
+                    pass
+        print("Materials capas: mapa {} horneado ({} px, suavizado {:.1f} px)".format(
+            os.path.basename(ruta), resolucion, sigma))
+        return ruta
+    finally:
+        if red.nodos:
+            cmds.delete([n for n in red.nodos if cmds.objExists(n)])
+        shutil.rmtree(trabajo, ignore_errors=True)
+        if seleccion:
+            cmds.select(seleccion, replace=True)
+        else:
+            cmds.select(clear=True)
+        if grabando:
+            cmds.undoInfo(stateWithoutFlush=True)
+
+
+def preparar_mapas(objeto, pila):
+    """Hornea (fuera del Ctrl+Z) los mapas de malla que pida la pila. Devuelve cuántos."""
+    hechos = 0
+    for capa in pila["capas"]:
+        for m in (capa.get("mascara"),) + tuple(_referenciadas(capa, pila)):
+            if m and m["generador"] in GENERADORES_MAPA and m.get("suavizado", 0.0) > 0.0:
+                mapa_malla(objeto, m)
+                hechos += 1
+    return hechos
+
+
+def _referenciadas(capa, pila):
+    m = capa.get("mascara")
+    if not m or m["generador"] != "capa":
+        return []
+    ref = next((c for c in pila["capas"] if c["id"] == m.get("capa")), None)
+    if ref is None or not ref.get("mascara"):
+        return []
+    return [ref["mascara"], cp.mascara_ampliada(ref["mascara"], m.get("ancho", 0.04))]
 
 
 def _umbrales_senal(m):
@@ -742,6 +921,7 @@ def compilar(objeto, pila=None, calibrar=True):
     pila = cp.normalizar(pila)
     if calibrar:
         calibrar_pila(t, pila)   # fuera del bloque de deshacer: solo crea nodos temporales
+    preparar_mapas(t, pila)      # idem: mapas de malla suavizados (solo los que falten)
     cmds.undoInfo(openChunk=True, chunkName="Materials: capas")
     try:
         guardar_pila(t, pila)

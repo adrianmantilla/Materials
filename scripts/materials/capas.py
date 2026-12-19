@@ -51,8 +51,9 @@ CAPAS_POR_NODO = HUECOS_NODO - 1
 # - cantidad: cuánta superficie cubre (0 nada, 1 todo).
 # - dureza: 0 borde muy suave, 1 borde seco.
 GENERADORES = {
-    "bordes": {"radio": 2.5, "cantidad": 0.3, "dureza": 0.6},       # cantos convexos (aiCurvature)
-    "huecos": {"radio": 6.0, "cantidad": 0.3, "dureza": 0.4},       # rincones (aiAmbientOcclusion)
+    # suavizado (cm): > 0 = mapa de malla horneado y difuminado en vez de la señal en vivo
+    "bordes": {"radio": 2.5, "cantidad": 0.3, "dureza": 0.6, "suavizado": 0.0},   # cantos (aiCurvature)
+    "huecos": {"radio": 6.0, "cantidad": 0.3, "dureza": 0.4, "suavizado": 0.0},   # rincones (AO)
     "direccion": {"eje": "+Y", "cantidad": 0.3, "dureza": 0.7},     # caras que miran a un eje
     "altura": {"desde": 0.0, "hasta": 20.0, "dureza": 0.5},         # cm en espacio del objeto, 1 abajo
     "ruido": {"escala": 10.0, "cantidad": 0.5, "dureza": 0.5},      # manchas (aiNoise), cm
@@ -167,6 +168,8 @@ def normalizar_mascara(m):
             v = v if v in MODOS_CAPA else "alrededor"
         elif clave in ("radio", "escala", "escala_ruido"):
             v = _acotar(v, 0.01, 10000.0)
+        elif clave == "suavizado":
+            v = _acotar(v, 0.0, 100.0)
         elif clave in ("desde", "hasta"):
             v = _acotar(v, -100000.0, 100000.0)
         elif clave == "contraste":
@@ -313,8 +316,9 @@ def huella(pila):
     for c in limpia["capas"]:
         if c.get("mascara"):
             c["mascara"].pop("calibracion", None)
-            if not c["mascara"].get("grunge_borde"):
-                c["mascara"].pop("grunge_borde", None)   # claves nuevas vacías: misma huella
+            for clave in ("grunge_borde", "suavizado"):   # claves nuevas vacías: misma huella
+                if not c["mascara"].get(clave):
+                    c["mascara"].pop(clave, None)
         if c.get("variacion") and not c["variacion"].get("grunge"):
             c["variacion"].pop("grunge", None)
     texto = json.dumps(limpia, ensure_ascii=False, sort_keys=True)
@@ -527,6 +531,9 @@ def clave_calibracion(mascara, vertices, caja, escala):
     """Texto que cambia si cambia algo que mueve la señal del generador."""
     g = mascara["generador"]
     parametro = mascara.get("radio", mascara.get("escala", 0.0))
-    return "{}{}|{:.3f}|{}|{}|{}".format(g, VERSION_SENAL.get(g, ""), float(parametro), int(vertices),
+    if mascara.get("suavizado", 0.0) > 0.0:   # mapa difuminado: otra señal
+        g = "{}~{:.3f}".format(g, float(mascara["suavizado"]))
+    return "{}{}|{:.3f}|{}|{}|{}".format(g, VERSION_SENAL.get(mascara["generador"], ""), float(parametro),
+                                       int(vertices),
                                        ",".join("{:.1f}".format(v) for v in caja),
                                        ",".join("{:.3f}".format(v) for v in escala))

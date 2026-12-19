@@ -494,5 +494,8 @@
  "cap_modo_dentro": "Dentro (la misma zona)",
  "cap_modo_alrededor": "Alrededor (junto al borde)",
  "cap_ancho": "Ancho:",
- "cap_ancho_ayuda": "Ancho de la franja alrededor del borde, en % de la superficie del objeto."
+ "cap_ancho_ayuda": "Ancho de la franja alrededor del borde, en % de la superficie del objeto.",
+ "cap_suavizado": "Suavizado:",
+ "cap_suavizado_vivo": "No (en vivo)",
+ "cap_suavizado_ayuda": "Con un valor, la señal se hornea una vez a un mapa (como los mapas de curvatura y AO de Painter) y se difumina esos cm: desgaste más ancho y suave, sin ruido, y un render mucho más rápido. Necesita UV sin solapes. En «No» se calcula en vivo."
 }

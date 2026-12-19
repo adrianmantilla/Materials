@@ -373,3 +373,27 @@ class PruebasSegunOtraCapa(unittest.TestCase):
         nuevas = resultado["capas"][4:]
         self.assertEqual(nuevas[-1]["mascara"]["capa"], nuevas[1]["id"])
         self.assertEqual(len({c["id"] for c in resultado["capas"]}), len(resultado["capas"]))
+
+
+class PruebasMapasMalla(unittest.TestCase):
+    def test_suavizado(self):
+        m = cp.nueva_mascara("bordes", suavizado=3.0)
+        self.assertEqual(m["suavizado"], 3.0)
+        self.assertEqual(cp.nueva_mascara("bordes", suavizado=-1)["suavizado"], 0.0)
+        self.assertNotIn("suavizado", cp.nueva_mascara("ruido"))
+
+    def test_la_calibracion_cambia_con_el_suavizado(self):
+        vivo = cp.nueva_mascara("huecos")
+        mapa = cp.nueva_mascara("huecos", suavizado=2.0)
+        a = cp.clave_calibracion(vivo, 100, (0, 0, 0, 1, 1, 1), (1, 1, 1))
+        b = cp.clave_calibracion(mapa, 100, (0, 0, 0, 1, 1, 1), (1, 1, 1))
+        self.assertNotEqual(a, b)
+        self.assertTrue(a.startswith("huecos2|"))   # la clave de siempre: no invalida escenas viejas
+
+    def test_huella_sin_suavizado_igual(self):
+        p = bidon()
+        antes = cp.huella(p)
+        p["capas"][1]["mascara"]["suavizado"] = 2.0
+        self.assertNotEqual(cp.huella(p), antes)
+        p["capas"][1]["mascara"]["suavizado"] = 0.0
+        self.assertEqual(cp.huella(p), antes)
