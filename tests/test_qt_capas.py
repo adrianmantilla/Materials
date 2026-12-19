@@ -460,19 +460,19 @@ class PruebaCapas(unittest.TestCase):
         self.compilar_ya()
         pila = self.ultima_pila()
         self.assertEqual([c["nombre"] for c in pila["capas"]],
-                         ["Acero", "Pintura", "Saltados", "Óxido alrededor de los saltados", "Arañazos",
+                         ["Acero", "Pintura", "Saltados", "Canto de los saltados", "Óxido alrededor de los saltados", "Arañazos",
                           "Chorretones", "Óxido", "Mugre en rincones", "Polvo"])
-        self.assertEqual(self.p.lista.count(), 9)
+        self.assertEqual(self.p.lista.count(), 10)
         # el óxido alrededor sigue a los saltados de este objeto
-        self.assertEqual(pila["capas"][3]["mascara"]["capa"], pila["capas"][2]["id"])
+        self.assertEqual(pila["capas"][4]["mascara"]["capa"], pila["capas"][2]["id"])
         self.assertTrue(pila["capas"][1]["mascara"].get("calibracion"))   # se calibra en el objeto
         # añadir encima: se suman capas con ids nuevos
         self.p.lista_inteligentes.setCurrentRow(nombres.index("Piedra con musgo"))
         self.p.boton_encima_int.click()
         self.compilar_ya()
         pila = self.ultima_pila()
-        self.assertEqual(len(pila["capas"]), 13)
-        self.assertEqual(len({c["id"] for c in pila["capas"]}), 13)
+        self.assertEqual(len(pila["capas"]), 14)
+        self.assertEqual(len({c["id"] for c in pila["capas"]}), 14)
         # variación de la capa elegida (la de arriba)
         self.p.d_var_color.caja.setValue(0.4)
         self.compilar_ya()

@@ -40,7 +40,7 @@
     ],
     "id": "c2",
     "mascara": {
-     "cantidad": 0.3,
+     "cantidad": 0.4,
      "contraste": 0.0,
      "dureza": 0.3,
      "escala_ruido": 40.0,
@@ -56,7 +56,7 @@
      "suavizado": 0.0
     },
     "nombre": "Latón apagado",
-    "opacidad": 0.7,
+    "opacidad": 0.85,
     "valores": {
      "altura": 0.5,
      "color_base": "#6f5a2c",

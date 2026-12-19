@@ -23,7 +23,7 @@
      "rugosidad": 0.55
     },
     "variacion": {
-     "altura": 0.2,
+     "altura": 0.0,
      "color": 0.1,
      "escala": 2.0,
      "grunge": "",
@@ -40,7 +40,7 @@
     ],
     "id": "c2",
     "mascara": {
-     "cantidad": 0.05,
+     "cantidad": 0.08,
      "contraste": 0.0,
      "dureza": 0.75,
      "escala_ruido": 40.0,
@@ -81,7 +81,7 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.1,
+     "cantidad": 0.15,
      "contraste": 0.0,
      "dureza": 0.4,
      "escala_ruido": 40.0,

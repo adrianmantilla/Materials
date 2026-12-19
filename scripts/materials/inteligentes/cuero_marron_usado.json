@@ -18,16 +18,16 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.5,
-     "color_base": "#5e3a26",
+     "color_base": "#6b4630",
      "metal": 0.0,
      "rugosidad": 0.55
     },
     "variacion": {
-     "altura": 0.25,
+     "altura": 0.35,
      "color": 0.2,
-     "escala": 15.0,
-     "grunge": "grano",
-     "rugosidad": 0.2
+     "escala": 12.0,
+     "grunge": "piel",
+     "rugosidad": 0.25
     },
     "visible": true
    },
@@ -59,7 +59,7 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.5,
-     "color_base": "#9a7a5c",
+     "color_base": "#a08060",
      "metal": 0.0,
      "rugosidad": 0.4
     },

@@ -227,7 +227,8 @@ def _grunge(red, sufijo, clave, escala_cm, semilla=""):
     if _hay(tri, "cell"):
         cmds.setAttr(tri + ".cell", True)
         if _hay(tri, "cellRotate"):
-            cmds.setAttr(tri + ".cellRotate", 1.0)   # 0..1 en MtoA 5.6 (1 = giro al azar máximo)
+            # 0..1 en MtoA 5.6 (1 = giro al azar máximo); sin giro si la textura tiene dirección
+            cmds.setAttr(tri + ".cellRotate", 1.0 if cg.girar(clave) else 0.0)
         if _hay(tri, "cellBlend"):
             cmds.setAttr(tri + ".cellBlend", 0.1)
     return tri

@@ -20,14 +20,14 @@
      "altura": 0.5,
      "color_base": "#2b1f19",
      "metal": 0.0,
-     "rugosidad": 0.5
+     "rugosidad": 0.45
     },
     "variacion": {
-     "altura": 0.25,
-     "color": 0.15,
-     "escala": 15.0,
-     "grunge": "grano",
-     "rugosidad": 0.3
+     "altura": 0.35,
+     "color": 0.2,
+     "escala": 12.0,
+     "grunge": "piel",
+     "rugosidad": 0.35
     },
     "visible": true
    },

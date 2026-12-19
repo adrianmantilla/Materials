@@ -23,11 +23,11 @@
      "rugosidad": 0.6
     },
     "variacion": {
-     "altura": 0.15,
-     "color": 0.4,
-     "escala": 2.5,
-     "grunge": "",
-     "rugosidad": 0.2
+     "altura": 0.25,
+     "color": 0.6,
+     "escala": 40.0,
+     "grunge": "veta_madera",
+     "rugosidad": 0.15
     },
     "visible": true
    },

@@ -52,7 +52,7 @@
       1.0
      ],
      "radio": 2.5,
-     "ruido_borde": 0.5,
+     "ruido_borde": 0.0,
      "suavizado": 0.0
     },
     "nombre": "Roces",

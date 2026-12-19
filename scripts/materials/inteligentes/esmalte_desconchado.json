@@ -81,7 +81,7 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.12,
+     "cantidad": 0.06,
      "contraste": 0.0,
      "dureza": 0.85,
      "escala": 40.0,
@@ -115,11 +115,41 @@
    },
    {
     "canales": [
+     "altura"
+    ],
+    "id": "c4",
+    "mascara": {
+     "ancho": 0.03,
+     "capa": "c3",
+     "contraste": 0.0,
+     "escala_ruido": 4.0,
+     "generador": "capa",
+     "grunge_borde": "",
+     "invertir": false,
+     "modo": "alrededor",
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.0
+    },
+    "nombre": "Canto de los saltados",
+    "opacidad": 1.0,
+    "valores": {
+     "altura": 0.72,
+     "color_base": "#5a3a28",
+     "metal": 0.2,
+     "rugosidad": 0.75
+    },
+    "visible": true
+   },
+   {
+    "canales": [
      "color_base",
      "rugosidad",
      "metal"
     ],
-    "id": "c4",
+    "id": "c5",
     "mascara": {
      "ancho": 0.05,
      "capa": "c3",
@@ -157,7 +187,7 @@
      "color_base",
      "rugosidad"
     ],
-    "id": "c5",
+    "id": "c6",
     "mascara": {
      "cantidad": 0.12,
      "contraste": 0.0,

@@ -273,6 +273,51 @@ def poros(rng):
     return np.clip(hoyos * (0.2 + 0.8 * zonas), 0, 1)
 
 
+def veta_madera(rng):
+    """Veta de madera a lo largo (eje vertical de la textura): anillos deformados por ruido
+    largo, más fibras finas. 0,5 de media: sirve de variación (color y altura)."""
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    deforma = ruido(rng, 900, 60, 1.6, estirar=(8.0, 1.0)) * 1.2 + ruido(rng, 200, 10, 1.2, estirar=(6.0, 1.0)) * 0.08
+    anillos = 12   # número entero de anillos en el ancho: se repite sin costura
+    fase = xx / N * anillos + deforma
+    t = fase - np.floor(fase)
+    # madera temprana clara y ancha, tardía oscura y estrecha
+    anillo = suave(0.55, 0.8, t) * (1.0 - suave(0.88, 1.0, t))
+    fibras = ruido(rng, 400, 1.0, 0.7, estirar=(40.0, 1.0))
+    tono = ruido(rng, 800, 100, 1.5) * 0.04          # zonas algo más claras y oscuras
+    v = 0.62 - 0.32 * anillo + 0.035 * fibras + tono
+    return np.clip(v, 0, 1)
+
+
+def piel(rng):
+    """Piel y cuero: celdas irregulares (granulado) separadas por surcos, con arrugas."""
+    celdas = 64
+    lado = N / float(celdas)
+    # un punto por celda, en coordenadas absolutas
+    py = (np.arange(celdas)[:, None] + rng.random((celdas, celdas))) * lado
+    px = (np.arange(celdas)[None, :] + rng.random((celdas, celdas))) * lado
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
+    ci = (yy // lado).astype(int)
+    cj = (xx // lado).astype(int)
+    d1 = np.full((N, N), 1e9)
+    d2 = np.full((N, N), 1e9)
+    for di in (-1, 0, 1):
+        for dj in (-1, 0, 1):
+            ni, nj = ci + di, cj + dj
+            i, j = ni % celdas, nj % celdas
+            oy = py[i, j] + np.where(ni < 0, -N, np.where(ni >= celdas, N, 0))
+            ox = px[i, j] + np.where(nj < 0, -N, np.where(nj >= celdas, N, 0))
+            d = np.hypot(yy - oy, xx - ox)
+            menor = d < d1
+            d2 = np.where(menor, d1, np.minimum(d2, d))
+            d1 = np.where(menor, d, d1)
+    surco = 1.0 - suave(0.0, 0.3 * lado, d2 - d1)
+    abombado = 1.0 - suave(0.0, 0.7 * lado, d1)          # cada celda algo abombada
+    arrugas = np.exp(-(ruido(rng, 300, 3, 1.1) / 0.08) ** 2)
+    v = 0.5 + 0.12 * abombado - 0.16 * surco - 0.12 * arrugas + 0.03 * ruido(rng, 8, 1, 0.5)
+    return np.clip(v, 0, 1)
+
+
 # id, nombre visible, cm recomendados para el tamaño de la textura, función, semilla
 CATALOGO = (
     ("aranazos_finos", "Arañazos finos", 30.0, aranazos_finos, 11),
@@ -285,7 +330,12 @@ CATALOGO = (
     ("desconchado", "Desconchado", 90.0, desconchado, 18),
     ("grano", "Grano fino", 15.0, grano, 19),
     ("poros", "Picado", 25.0, poros, 20),
+    ("veta_madera", "Veta de madera", 40.0, veta_madera, 21),
+    ("piel", "Poro de cuero", 12.0, piel, 22),
 )
+# Texturas con dirección (chorretones que bajan, roces en una dirección, veta): el triplanar
+# no debe girarlas por celdas (los chorretones salían en diagonal en el bronce, 19-dic).
+CON_DIRECCION = ("aranazos_direccionales", "chorretones", "veta_madera")
 
 
 def costura(img):
@@ -309,7 +359,7 @@ def generar(destino=DESTINO, solo=None):
         valores = np.sort(ocho.ravel().astype(np.float64) / 255.0)
         p = [round(float(np.percentile(valores, k)), 5) for k in range(101)]
         c = costura(ocho.astype(np.float64))
-        datos.append({"id": clave, "nombre": nombre, "cm": cm, "p": p})
+        datos.append({"id": clave, "nombre": nombre, "cm": cm, "p": p, "girar": clave not in CON_DIRECCION})
         imagenes.append((nombre, ocho))
         print("{:24s} media {:.3f}  p50 {:.3f}  p90 {:.3f}  costura {:.2f}".format(
             clave, valores.mean(), p[50], p[90], c))

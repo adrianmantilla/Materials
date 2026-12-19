@@ -57,6 +57,13 @@ def cm(clave, defecto=30.0):
     return float(t.get("cm", defecto)) if t else defecto
 
 
+def girar(clave):
+    """¿Puede el triplanar girar la textura por celdas? No en las que tienen dirección
+    (chorretones, roces, veta)."""
+    t = textura(clave)
+    return bool(t.get("girar", True)) if t else True
+
+
 def percentiles(clave):
     t = textura(clave)
     p = (t or {}).get("p")

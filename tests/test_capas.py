@@ -411,3 +411,11 @@ class PruebasPisoTextura(unittest.TestCase):
         m = cp.nueva_mascara("textura", grunge="saltados", cantidad=0.05)
         self.assertTrue(cp.mascara_ampliada(m, 0.02)["ampliada"])
         self.assertNotIn("ampliada", m)
+
+
+class PruebasGrungeConDireccion(unittest.TestCase):
+    def test_no_se_giran_las_que_tienen_direccion(self):
+        for clave in ("chorretones", "aranazos_direccionales", "veta_madera"):
+            self.assertFalse(cg.girar(clave), clave)
+        self.assertTrue(cg.girar("saltados"))
+        self.assertTrue(cg.existe("piel") and cg.existe("veta_madera"))

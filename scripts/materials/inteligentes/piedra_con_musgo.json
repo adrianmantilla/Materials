@@ -98,8 +98,8 @@
     "variacion": {
      "altura": 0.3,
      "color": 0.35,
-     "escala": 3.0,
-     "grunge": "",
+     "escala": 15.0,
+     "grunge": "grano",
      "rugosidad": 0.05
     },
     "visible": true
