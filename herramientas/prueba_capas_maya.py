@@ -141,6 +141,8 @@ def _pruebas(cmds, salida):
               "el bidón tiene asignado el material de capas")
     for canal in cp.ORDEN_CANALES:
         atributo = cp.CANALES[canal][1]
+        if atributo is None:   # la altura va por el bump; se comprueba en la sección 10
+            continue
         origen = cmds.listConnections(material + "." + atributo, source=True, destination=False) or []
         comprobar(bool(origen), "{} conectado ({})".format(atributo, origen))
     n_nodos = len(cm.red_de(bidon))
@@ -271,8 +273,15 @@ def _pruebas(cmds, salida):
     print("\n11. Biblioteca de grunge (fase 4b)")
     _grunge(cmds, cp, cm, f0, bidon, camara, salida, [otro, esfera])
 
+    print("\n12. Máscara según otra capa (fase 4b)")
+    _segun_capa(cmds, cp, cm, f0, bidon, camara, salida)
+
     cmds.file(rename=os.path.join(salida, "capas_fase1.ma"))
     cmds.file(save=True, type="mayaAscii")
+
+
+# zona del bidón en los renders de 480 px de cam_bidon (el fondo diluye las diferencias)
+CAJA_BIDON = (140, 70, 190, 290)
 
 
 def _relieve(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
@@ -290,11 +299,15 @@ def _relieve(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     comprobar(normal is not None, "el openPBRSurface tiene entrada de normal ({})".format(normal))
     comprobar(not [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiBump2d"], "sin alturas distintas no hay bump")
     plano = f0.render(cmds, camara, salida, "fase4b_sin_relieve")
-    # la pintura (capa 1) más alta que el acero: los saltados tienen canto
+    # la pintura (capa 1) más alta que el acero: los saltados tienen canto. Saltados por todo
+    # el cuerpo (encima, con la altura del acero) para que haya cantos fuera de los aros
     pila["capas"][0]["valores"]["altura"] = 0.3
     pila["capas"][1]["valores"]["altura"] = 0.7
-    pila["capas"][0]["variacion"] = {"altura": 0.4, "escala": 3.0}
-    pila["relieve"] = 0.4
+    pila["capas"][0]["variacion"] = {"altura": 0.5, "escala": 2.0}
+    pila["capas"][1]["variacion"] = {"altura": 0.15, "escala": 1.5}
+    cp.nueva_capa(pila, "Saltados", {"color_base": "#8c8f94", "rugosidad": 0.35, "metal": 1.0, "altura": 0.3},
+                  mascara=cp.nueva_mascara("textura", grunge="saltados", escala=40.0, cantidad=0.12))
+    pila["relieve"] = 1.5
     inicio = time.time()
     cm.compilar(bidon, pila)
     bumps = [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiBump2d"]
@@ -303,9 +316,15 @@ def _relieve(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     con = f0.render(cmds, camara, salida, "fase4b_con_relieve")
     datos["tiempo_render_relieve"] = round(time.time() - inicio, 1)
     if plano and con:
-        d = f0.diferencia_media(plano, con)
+        d = f0.diferencia_media(plano, con, CAJA_BIDON)
         datos["diferencia_relieve"] = round(d, 2)
-        comprobar(d > 0.3, "el relieve se ve en el render ({:.2f})".format(d))
+        comprobar(d > 1.0, "el relieve se ve en el bidón ({:.2f})".format(d))
+    # primer plano para juzgar el canto de los saltados
+    forma = (cmds.listRelatives(camara, shapes=True) or [camara])[0]
+    focal = cmds.getAttr(forma + ".focalLength")
+    cmds.setAttr(forma + ".focalLength", focal * 3.0)
+    f0.render(cmds, camara, salida, "fase4b_relieve_cerca")
+    cmds.setAttr(forma + ".focalLength", focal)
     carpeta = os.path.join(salida, "horneado_relieve")
     info = cm.hornear(bidon, 512, carpeta=carpeta)
     horneado = info["material"]
@@ -323,6 +342,46 @@ def _relieve(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     comprobar(cm._conectado(vivo + "." + normal) is None, "y la normal del material queda libre")
     info = cm.hornear(bidon, 512, carpeta=carpeta)
     comprobar(cm._conectado(info["material"] + "." + normal) is None, "rehornear sin relieve quita el bump2d")
+    pila["capas"] = [c for c in pila["capas"] if c["nombre"] != "Saltados"]
+    cm.compilar(bidon, pila)
+
+
+def _segun_capa(cmds, cp, cm, f0, bidon, camara, salida):
+    pila = cm.leer_pila(bidon)
+    pintura = pila["capas"][1]
+    comprobar(bool(pintura.get("mascara")), "la pintura tiene máscara ({})".format(pintura["nombre"]))
+    antes = f0.render(cmds, camara, salida, "fase4b_sin_segun_capa")
+    cp.nueva_capa(pila, "Óxido junto a los saltados", {"color_base": "#6b3a22", "rugosidad": 0.9, "metal": 0.0},
+                  mascara=cp.nueva_mascara("capa", capa=pintura["id"], modo="alrededor", ancho=0.04),
+                  canales=["color_base", "rugosidad", "metal"])
+    cm.compilar(bidon, pila)
+    restas = [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiSubtract"]
+    comprobar(len(restas) == 1, "«alrededor» = máscara ampliada menos la original (aiSubtract)")
+    con = f0.render(cmds, camara, salida, "fase4b_segun_capa_alrededor")
+    if antes and con:
+        d = f0.diferencia_media(antes, con, CAJA_BIDON)
+        datos["diferencia_segun_capa"] = round(d, 2)
+        comprobar(d > 0.5, "la franja de óxido se ve ({:.2f})".format(d))
+    forma = (cmds.listRelatives(camara, shapes=True) or [camara])[0]
+    focal = cmds.getAttr(forma + ".focalLength")
+    cmds.setAttr(forma + ".focalLength", focal * 3.0)
+    f0.render(cmds, camara, salida, "fase4b_segun_capa_cerca")
+    cmds.setAttr(forma + ".focalLength", focal)
+    # «dentro» = la misma zona que la pintura: sin aiSubtract
+    pila = cm.leer_pila(bidon)
+    pila["capas"][-1]["mascara"]["modo"] = "dentro"
+    cm.compilar(bidon, pila)
+    comprobar(not [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiSubtract"], "«dentro» sin resta")
+    # borrar la capa de referencia no rompe nada: la máscara queda vacía
+    pila = cm.leer_pila(bidon)
+    cp.quitar(pila, pintura["id"])
+    try:
+        cm.compilar(bidon, pila)
+        comprobar(cm.leer_pila(bidon)["capas"][-1]["mascara"]["capa"] == "", "sin capa de referencia: máscara vacía")
+    except Exception as error:
+        traceback.print_exc()
+        comprobar(False, "compilar sin la capa de referencia: {}".format(error))
+    cmds.undo()
 
 
 def _grunge(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
@@ -331,7 +390,7 @@ def _grunge(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
         if cmds.objExists(n):
             cmds.setAttr(n + ".visibility", False)
     pila = cm.leer_pila(bidon)
-    pila["relieve"] = 0.4
+    pila["relieve"] = 1.5
     antes = f0.render(cmds, camara, salida, "fase4b_sin_grunge")
     # acero con arañazos en la rugosidad y surcos en la altura; la pintura se rompe por los
     # saltados; salpicaduras encima
@@ -361,7 +420,7 @@ def _grunge(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     f0.render(cmds, camara, salida, "fase4b_grunge_cerca")
     cmds.setAttr(forma + ".focalLength", focal)
     if antes and con:
-        d = f0.diferencia_media(antes, con)
+        d = f0.diferencia_media(antes, con, CAJA_BIDON)
         datos["diferencia_grunge"] = round(d, 2)
         comprobar(d > 0.3, "el grunge se ve en el render ({:.2f})".format(d))
     carpeta = os.path.join(salida, "horneado_grunge")

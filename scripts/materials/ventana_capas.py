@@ -22,7 +22,7 @@ from materials.ventana import BotonColor, Deslizador
 
 Qt = QtCore.Qt
 ID = Qt.UserRole
-GENERADORES = ("", "bordes", "huecos", "direccion", "altura", "ruido", "textura")
+GENERADORES = ("", "bordes", "huecos", "direccion", "altura", "ruido", "textura", "capa")
 # Qué controles enseña cada generador además de cantidad y dureza
 CONTROLES = {
     "bordes": ("radio",),
@@ -31,6 +31,7 @@ CONTROLES = {
     "altura": ("desde", "hasta"),
     "ruido": ("escala",),
     "textura": ("grunge", "escala"),
+    "capa": ("capa", "modo", "ancho"),
 }
 TAM_MINIATURA = 88
 ESPERA_MS = 150
@@ -291,6 +292,21 @@ class PestanaCapas(QtWidgets.QWidget):
         self.combo_grunge.setToolTip(t("cap_grunge_ayuda"))
         self.combo_grunge.currentIndexChanged.connect(lambda _: self._cambiar_grunge("grunge", "escala"))
         fila_form("grunge", self.combo_grunge)
+        self.combo_capa_ref = QtWidgets.QComboBox()
+        self.combo_capa_ref.setToolTip(t("cap_capa_ref_ayuda"))
+        self.combo_capa_ref.currentIndexChanged.connect(
+            lambda _: self._cambiar_mascara("capa", self.combo_capa_ref.currentData() or ""))
+        fila_form("capa", self.combo_capa_ref, t("cap_capa_ref"))
+        self.combo_modo = QtWidgets.QComboBox()
+        for modo in cp.MODOS_CAPA:
+            self.combo_modo.addItem(t("cap_modo_" + modo), modo)
+        self.combo_modo.currentIndexChanged.connect(
+            lambda _: self._cambiar_mascara("modo", self.combo_modo.currentData()))
+        fila_form("modo", self.combo_modo)
+        self.d_ancho = Deslizador(0.0, 30.0, 1)
+        self.d_ancho.setToolTip(t("cap_ancho_ayuda"))
+        self.d_ancho.cambiado.connect(lambda v: self._cambiar_mascara("ancho", v / 100.0))
+        fila_form("ancho", self.d_ancho)
         self.caja_escala = self._caja(0.1, 1000.0, 1, " cm", lambda v: self._cambiar_mascara("escala", v))
         fila_form("escala", self.caja_escala)
         self.combo_eje = QtWidgets.QComboBox()
@@ -572,6 +588,13 @@ class PestanaCapas(QtWidgets.QWidget):
             self.caja_escala_ruido.setValue(m.get("escala_ruido", 4.0))
             self.d_contraste.poner(m.get("contraste", 0.0))
             self._poner_combo(self.combo_grunge, m.get("grunge"))
+            self.combo_capa_ref.clear()
+            self.combo_capa_ref.addItem(t("cap_capa_ref_ninguna"), "")
+            for otra in cp.capas_referenciables(self.pila, c):
+                self.combo_capa_ref.addItem(otra["nombre"], otra["id"])
+            self._poner_combo(self.combo_capa_ref, m.get("capa"))
+            self._poner_combo(self.combo_modo, m.get("modo", "alrededor"))
+            self.d_ancho.poner(m.get("ancho", 0.04) * 100.0)
             self._poner_combo(self.combo_grunge_borde, m.get("grunge_borde"))
         self._visibilidad(g)
         self._actualizar_aviso()
@@ -592,13 +615,18 @@ class PestanaCapas(QtWidgets.QWidget):
         propios = CONTROLES.get(generador, ())
         for clave, (etiqueta, widget) in self.filas.items():
             if clave in ("cantidad", "dureza"):
-                ver = bool(generador) and generador != "altura" or (clave == "dureza" and generador == "altura")
-            elif clave in ("radio", "escala", "eje", "desde", "hasta", "grunge"):
+                ver = (bool(generador) and generador not in ("altura", "capa") or
+                       (clave == "dureza" and generador == "altura"))
+            elif clave in ("radio", "escala", "eje", "desde", "hasta", "grunge", "capa", "modo"):
                 ver = clave in propios
+            elif clave == "ancho":
+                ver = clave in propios and self.combo_modo.currentData() == "alrededor"
             elif clave in ("escala_ruido", "grunge_borde"):
-                ver = bool(generador) and generador not in ("ruido", "textura") and self.d_ruido_borde.valor() > 0
-            elif clave == "ruido_borde":
-                ver = bool(generador) and generador not in ("ruido", "textura")
+                ver = (bool(generador) and generador not in ("ruido", "textura", "capa") and
+                       self.d_ruido_borde.valor() > 0)
+            elif clave in ("ruido_borde", "contraste"):
+                ver = bool(generador) and generador not in ("ruido", "textura", "capa") or (
+                    clave == "contraste" and generador in ("ruido", "textura"))
             else:
                 ver = bool(generador)
             etiqueta.setVisible(ver)
@@ -670,7 +698,7 @@ class PestanaCapas(QtWidgets.QWidget):
             return
         c["mascara"][clave] = valor
         c["mascara"] = cp.normalizar_mascara(c["mascara"])
-        if clave == "ruido_borde":
+        if clave in ("ruido_borde", "modo"):
             self._visibilidad(c["mascara"]["generador"])
         self._tocar()
 

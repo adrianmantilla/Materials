@@ -26,6 +26,7 @@
      "altura": 0.0,
      "color": 0.15,
      "escala": 2.0,
+     "grunge": "",
      "rugosidad": 0.3
     },
     "visible": true
@@ -44,6 +45,7 @@
      "dureza": 0.3,
      "escala_ruido": 2.0,
      "generador": "bordes",
+     "grunge_borde": "",
      "invertir": false,
      "nivel": [
       0.0,
@@ -75,6 +77,7 @@
      "eje": "+Y",
      "escala_ruido": 8.0,
      "generador": "direccion",
+     "grunge_borde": "",
      "invertir": false,
      "nivel": [
       0.0,
@@ -94,13 +97,14 @@
      "altura": 0.0,
      "color": 0.2,
      "escala": 10.0,
+     "grunge": "",
      "rugosidad": 0.0
     },
     "visible": true
    }
   ],
   "formato": 1,
-  "relieve": 0.3
+  "relieve": 1.0
  },
  "tipo": "materials_capas_inteligente"
 }

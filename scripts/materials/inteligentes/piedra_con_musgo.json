@@ -26,6 +26,7 @@
      "altura": 0.0,
      "color": 0.3,
      "escala": 8.0,
+     "grunge": "",
      "rugosidad": 0.1
     },
     "visible": true
@@ -45,6 +46,7 @@
      "escala": 20.0,
      "escala_ruido": 4.0,
      "generador": "ruido",
+     "grunge_borde": "",
      "invertir": false,
      "nivel": [
       0.0,
@@ -77,6 +79,7 @@
      "eje": "+Y",
      "escala_ruido": 5.0,
      "generador": "direccion",
+     "grunge_borde": "",
      "invertir": false,
      "nivel": [
       0.0,
@@ -96,6 +99,7 @@
      "altura": 0.0,
      "color": 0.35,
      "escala": 3.0,
+     "grunge": "",
      "rugosidad": 0.05
     },
     "visible": true
@@ -114,6 +118,7 @@
      "dureza": 0.4,
      "escala_ruido": 4.0,
      "generador": "huecos",
+     "grunge_borde": "",
      "invertir": false,
      "nivel": [
       0.0,
@@ -134,13 +139,14 @@
      "altura": 0.0,
      "color": 0.3,
      "escala": 3.0,
+     "grunge": "",
      "rugosidad": 0.05
     },
     "visible": true
    }
   ],
   "formato": 1,
-  "relieve": 0.3
+  "relieve": 1.0
  },
  "tipo": "materials_capas_inteligente"
 }

@@ -331,3 +331,45 @@ class PruebasGrunge(unittest.TestCase):
         self.assertEqual(cp.huella(n), antes)
         n["capas"][1]["mascara"]["grunge_borde"] = "saltados"
         self.assertNotEqual(cp.huella(n), antes)
+
+
+class PruebasSegunOtraCapa(unittest.TestCase):
+    def test_referencias(self):
+        p = bidon()
+        ref = p["capas"][1]["id"]
+        c = cp.nueva_capa(p, "Mugre en el borde", {"color_base": "#302820"},
+                          mascara=cp.nueva_mascara("capa", capa=ref, modo="alrededor", ancho=0.05))
+        n = cp.normalizar(p)
+        self.assertEqual(n["capas"][-1]["mascara"]["capa"], ref)
+        # sin máscara propia, ella misma o una «capa» no valen
+        self.assertNotIn(n["capas"][0]["id"], [o["id"] for o in cp.capas_referenciables(n, c)])
+        self.assertNotIn(c["id"], [o["id"] for o in cp.capas_referenciables(n, c)])
+        otra = cp.nueva_capa(n, "Cadena", {"color_base": "#000000"},
+                             mascara=cp.nueva_mascara("capa", capa=c["id"]))
+        self.assertEqual(cp.normalizar(n)["capas"][-1]["mascara"]["capa"], "")
+        self.assertIsNotNone(otra)
+        # borrar la capa de referencia deja la máscara sin capa
+        cp.quitar(n, ref)
+        self.assertEqual(cp.normalizar(n)["capas"][-2]["mascara"]["capa"], "")
+
+    def test_mascara_ampliada(self):
+        m = cp.nueva_mascara("bordes", cantidad=0.2)
+        self.assertAlmostEqual(cp.mascara_ampliada(m, 0.05)["cantidad"], 0.25)
+        m = cp.nueva_mascara("bordes", cantidad=0.2, invertir=True)
+        self.assertAlmostEqual(cp.mascara_ampliada(m, 0.05)["cantidad"], 0.15)
+        m = cp.nueva_mascara("altura", desde=0.0, hasta=10.0)
+        a = cp.mascara_ampliada(m, 0.05)
+        self.assertAlmostEqual(a["hasta"] - a["desde"], 10.0)
+        self.assertGreater(a["hasta"], 10.0)
+
+    def test_aplicar_encima_conserva_referencias(self):
+        from materials import capas_inteligentes as ci
+        p = bidon()
+        ref = p["capas"][1]["id"]
+        cp.nueva_capa(p, "Óxido alrededor", {"color_base": "#5a3a28"},
+                      mascara=cp.nueva_mascara("capa", capa=ref))
+        inteligente = ci.crear(p, "Prueba", "Pruebas")
+        resultado = ci.aplicar(inteligente, bidon(), encima=True)
+        nuevas = resultado["capas"][4:]
+        self.assertEqual(nuevas[-1]["mascara"]["capa"], nuevas[1]["id"])
+        self.assertEqual(len({c["id"] for c in resultado["capas"]}), len(resultado["capas"]))

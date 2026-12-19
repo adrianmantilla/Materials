@@ -549,11 +549,50 @@ def calibrar_pila(objeto, pila, forzar=False):
     return hechas
 
 
-def _mascara(red, capa):
+def _forma(red, capa_id, m):
+    """Máscara de un generador con su inversión, acotada a 0..1 (sin opacidad)."""
+    ultimo = _senal(red, capa_id, m) + ".outColor"
+    if m.get("invertir"):
+        inv = red.utilidad("aiRange", capa_id + "_ref_invertir")
+        cmds.connectAttr(ultimo, inv + ".input")
+        cmds.setAttr(inv + ".outputMin", 1.0)
+        cmds.setAttr(inv + ".outputMax", 0.0)
+        ultimo = inv + ".outColor"
+    acot = red.utilidad("aiClamp", capa_id + "_ref_forma")
+    _enum(acot, "mode", "scalar")
+    cmds.setAttr(acot + ".min", 0.0)
+    cmds.setAttr(acot + ".max", 1.0)
+    cmds.connectAttr(ultimo, acot + ".input")
+    return acot + ".outColor"
+
+
+def _senal_capa(red, capa, m, pila):
+    """Plug de color 0..1 con la máscara de otra capa (dentro) o una franja junto a su
+    borde, por fuera de su zona visible (alrededor). Sin capa válida: 0."""
+    ref = next((c for c in (pila or {}).get("capas", []) if c["id"] == m.get("capa")), None)
+    if ref is None or not ref.get("mascara") or ref["mascara"]["generador"] == "capa":
+        cero = red.utilidad("aiRange", capa["id"] + "_sin_capa")
+        cmds.setAttr(cero + ".input", 0, 0, 0, type="double3")
+        return cero + ".outColor"
+    # se rehace la señal de la capa de referencia con su mismo dibujo (las semillas de
+    # ruido y grunge van por el id de esa capa)
+    dentro = _forma(red, ref["id"], ref["mascara"])
+    if m.get("modo") != "alrededor":
+        return dentro
+    grande = _forma(red, ref["id"], cp.mascara_ampliada(ref["mascara"], m.get("ancho", 0.04)))
+    resta = red.utilidad("aiSubtract", capa["id"] + "_alrededor")
+    cmds.connectAttr(grande, resta + ".input1")
+    cmds.connectAttr(dentro, resta + ".input2")
+    return resta + ".outColor"
+
+
+def _mascara(red, capa, pila=None):
     """Atributo float 0..opacidad con la máscara final de la capa."""
     m = capa["mascara"]
-    rango = _senal(red, capa["id"], m)
-    ultimo = rango + ".outColor"
+    if m["generador"] == "capa":
+        ultimo = _senal_capa(red, capa, m, pila)
+    else:
+        ultimo = _senal(red, capa["id"], m) + ".outColor"
     if m.get("invertir"):
         inv = red.utilidad("aiRange", capa["id"] + "_invertir")
         cmds.connectAttr(ultimo, inv + ".input")
@@ -725,7 +764,7 @@ def compilar(objeto, pila=None, calibrar=True):
         mascaras = {}
         for capa in pila["capas"]:
             if capa["visible"] and capa["mascara"]:
-                mascaras[capa["id"]] = _mascara(red, capa)
+                mascaras[capa["id"]] = _mascara(red, capa, pila)
         ruidos = {}
         normal = _atributo_normal(material)
         for canal in cp.ORDEN_CANALES:

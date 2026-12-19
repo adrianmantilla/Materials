@@ -61,9 +61,17 @@ def aplicar(inteligente, pila=None, encima=False):
     if not encima or pila is None:
         return cp.normalizar({"formato": cp.FORMATO, "capas": nuevas})
     resultado = cp.normalizar(pila)
+    # ids libres para las capas nuevas, y las máscaras «según otra capa» siguen a la suya
+    cambio = {}
     for c in nuevas:
-        c["id"] = ""   # normalizar les da ids libres
+        nuevo = cp._nuevo_id(resultado)
+        cambio[c.get("id")] = nuevo
+        c["id"] = nuevo
         resultado["capas"].append(c)
+    for c in nuevas:
+        m = c.get("mascara")
+        if m and m.get("generador") == "capa":
+            m["capa"] = cambio.get(m.get("capa"), "")
     return cp.normalizar(resultado)
 
 

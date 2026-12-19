@@ -245,15 +245,11 @@ def main():
     comprobar(not bumps(), "sin alturas distintas no hay relieve")
     p.d_altura.caja.setValue(0.7)
     p.d_var_altura.caja.setValue(0.3)
-    p.caja_relieve.setValue(0.5)
+    p.caja_relieve.setValue(1.5)
     compilar("subir la altura")
     comprobar(len(bumps()) == 1, "la altura de la capa monta un aiBump2d")
-    comprobar(abs(cm.leer_pila(bidon)["relieve"] - 0.5) < 1e-6, "relieve de la pila guardado en el objeto")
+    comprobar(abs(cm.leer_pila(bidon)["relieve"] - 1.5) < 1e-6, "relieve de la pila guardado en el objeto")
     render("fase4b_interfaz_relieve")
-    p.d_altura.caja.setValue(0.5)
-    p.d_var_altura.caja.setValue(0.0)
-    compilar("altura plana")
-    comprobar(not bumps(), "con la altura plana se quita el aiBump2d")
 
     # ocultar el óxido con la casilla y volver a enseñarlo
     item = p.lista.item(1)
@@ -297,6 +293,15 @@ def main():
               "texturas en sourceimages/capas/bidon del proyecto ({})".format(archivos))
     foto_visor("fase3_visor_horneado")
     captura_pestana("fase3_pestana_horneado")
+    # el relieve de arriba también llega al visor (bump2d del horneado); luego se aplana
+    horneado = cm.horneado_de(bidon)["material"]
+    normal = cm._atributo_normal(horneado)
+    b = cm._conectado(horneado + "." + normal) if normal else None
+    comprobar(b is not None and cmds.nodeType(b) == "bump2d", "el visor horneado lleva el relieve")
+    p.d_altura.caja.setValue(0.5)
+    p.d_var_altura.caja.setValue(0.0)
+    compilar("altura plana")
+    comprobar(not bumps(), "con la altura plana se quita el aiBump2d")
     p.d_opacidad.caja.setValue(0.9)
     compilar("cambiar tras hornear")
     comprobar(p.visor_desactualizado() and "desactualizado" in p.etiqueta_visor.text(),

@@ -128,9 +128,16 @@ def pixeles_png(ruta):
     return rgb, ancho, alto
 
 
-def diferencia_media(ruta_a, ruta_b):
-    a, _, _ = pixeles_png(ruta_a)
+def diferencia_media(ruta_a, ruta_b, caja=None):
+    """Diferencia media por canal (0-255). ``caja`` = (x, y, ancho, alto) para medir solo
+    una zona (el objeto ocupa poco cuadro y el fondo diluye la diferencia)."""
+    a, ancho, _ = pixeles_png(ruta_a)
     b, _, _ = pixeles_png(ruta_b)
+    if caja:
+        x0, y0, w, h = caja
+        indices = [y * ancho + x for y in range(y0, y0 + h) for x in range(x0, x0 + w)]
+        a = [a[i] for i in indices]
+        b = [b[i] for i in indices]
     total = sum(abs(x - y) for pa, pb in zip(a, b) for x, y in zip(pa, pb))
     return total / float(len(a) * 3)
 

@@ -484,5 +484,15 @@
  "cap_grunge_borde_ayuda": "Con qué se rompe el borde de la máscara: manchas de ruido o una textura (el desgaste entra siguiendo los arañazos o los saltados).",
  "cap_grunge_ruido": "Ruido (sin textura)",
  "cap_var_grunge": "Forma de la variación",
- "cap_var_grunge_ayuda": "Manchas de ruido o una textura de grunge: con «Arañazos finos» la rugosidad sube en los arañazos y la altura baja (son surcos)."
+ "cap_var_grunge_ayuda": "Manchas de ruido o una textura de grunge: con «Arañazos finos» la rugosidad sube en los arañazos y la altura baja (son surcos).",
+ "cap_gen_capa": "Según otra capa",
+ "cap_gen_capa_ayuda": "Usa la máscara de otra capa: la misma zona, o una franja alrededor de su borde (óxido alrededor de los saltados, mugre junto al borde de la pintura).",
+ "cap_capa_ref": "Capa:",
+ "cap_capa_ref_ayuda": "La capa cuya máscara se usa. Solo salen capas con máscara propia.",
+ "cap_capa_ref_ninguna": "(elige una capa)",
+ "cap_modo": "Zona:",
+ "cap_modo_dentro": "Dentro (la misma zona)",
+ "cap_modo_alrededor": "Alrededor (junto al borde)",
+ "cap_ancho": "Ancho:",
+ "cap_ancho_ayuda": "Ancho de la franja alrededor del borde, en % de la superficie del objeto."
 }

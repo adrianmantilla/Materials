@@ -230,6 +230,23 @@ class PruebaCapas(unittest.TestCase):
         m = self.ultima_pila()["capas"][2]["mascara"]
         self.assertEqual((m["grunge_borde"], m["escala_ruido"]), ("saltados", 40.0))
 
+        # según otra capa: la lista ofrece las capas con máscara propia
+        self.p.combo_generador.setCurrentIndex(self.p.combo_generador.findData("capa"))
+        self.assertTrue(self.p.filas["capa"][1].isVisibleTo(self.p))
+        self.assertFalse(self.p.filas["cantidad"][1].isVisibleTo(self.p))
+        ids = [self.p.combo_capa_ref.itemData(i) for i in range(self.p.combo_capa_ref.count())]
+        pila = self.ultima_pila()
+        self.assertIn(pila["capas"][1]["id"], ids)
+        self.assertNotIn(pila["capas"][2]["id"], ids)
+        self.p.combo_capa_ref.setCurrentIndex(ids.index(pila["capas"][1]["id"]))
+        self.p.d_ancho.caja.setValue(6.0)
+        self.compilar_ya()
+        m = self.ultima_pila()["capas"][2]["mascara"]
+        self.assertEqual((m["generador"], m["capa"], m["modo"]), ("capa", pila["capas"][1]["id"], "alrededor"))
+        self.assertAlmostEqual(m["ancho"], 0.06)
+        self.p.combo_generador.setCurrentIndex(self.p.combo_generador.findData("direccion"))
+        self.compilar_ya()
+
         # ocultar con la casilla, subir/bajar y borrar
         self.p.lista.item(0).setCheckState(QtCore.Qt.Unchecked)
         self.compilar_ya()

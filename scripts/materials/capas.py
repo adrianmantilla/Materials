@@ -39,7 +39,7 @@ CANALES = {
     "altura": ("float", None, 0.5),
 }
 ORDEN_CANALES = ("color_base", "rugosidad", "metal", "altura")
-RELIEVE_DEFECTO = 0.3   # cm de relieve entre altura 0 y 1
+RELIEVE_DEFECTO = 1.0   # cm de relieve entre altura 0 y 1 (exagerado, como en Painter: a escala real no se ve)
 
 # Cuántas capas caben en un nodo aiLayerRgba / aiLayerFloat: 8 huecos, el primero es el
 # fondo (o la salida del nodo anterior de la cadena).
@@ -58,7 +58,12 @@ GENERADORES = {
     "ruido": {"escala": 10.0, "cantidad": 0.5, "dureza": 0.5},      # manchas (aiNoise), cm
     # textura de la biblioteca de grunge en triplanar; escala = cm que mide la textura
     "textura": {"grunge": "aranazos_finos", "escala": 30.0, "cantidad": 0.3, "dureza": 0.7},
+    # la máscara de otra capa: «dentro» (la misma zona) o «alrededor» (una franja junto a su
+    # borde, de «ancho» = fracción de superficie): óxido alrededor de los saltados, mugre
+    # junto al borde de la pintura...
+    "capa": {"capa": "", "modo": "alrededor", "ancho": 0.04},
 }
+MODOS_CAPA = ("dentro", "alrededor")
 EJES = ("+X", "-X", "+Y", "-Y", "+Z", "-Z")
 # Generadores cuya señal depende de la forma: se calibran (percentiles horneados) para que
 # «cantidad» sea la fracción de superficie cubierta en cualquier objeto.
@@ -156,6 +161,10 @@ def normalizar_mascara(m):
             v = v if cg.existe(v) else (cg.ids() or [defecto])[0]
         elif clave == "grunge_borde":
             v = v if v and cg.existe(v) else ""
+        elif clave == "capa":
+            v = str(v or "")
+        elif clave == "modo":
+            v = v if v in MODOS_CAPA else "alrededor"
         elif clave in ("radio", "escala", "escala_ruido"):
             v = _acotar(v, 0.01, 10000.0)
         elif clave in ("desde", "hasta"):
@@ -247,8 +256,49 @@ def normalizar(pila):
             c["id"] = _nuevo_id({"capas": capas})
         usados.add(c["id"])
         capas.append(c)
+    _validar_referencias(capas)
     return {"formato": FORMATO, "capas": capas,
             "relieve": _acotar(pila.get("relieve", RELIEVE_DEFECTO), 0.0, 100.0)}
+
+
+def referencia_valida(capas, c, ref_id):
+    """¿Puede la capa ``c`` usar la máscara de ``ref_id``? Otra capa, con máscara propia que
+    no sea a su vez «capa» (sin cadenas ni bucles)."""
+    if not ref_id or ref_id == c.get("id"):
+        return False
+    for otra in capas:
+        if otra["id"] == ref_id:
+            m = otra.get("mascara")
+            return bool(m) and m["generador"] != "capa"
+    return False
+
+
+def capas_referenciables(pila, c):
+    """Capas cuya máscara puede usar ``c`` (para el desplegable de la pestaña)."""
+    return [o for o in pila["capas"] if referencia_valida(pila["capas"], c, o["id"])]
+
+
+def _validar_referencias(capas):
+    for c in capas:
+        m = c.get("mascara")
+        if m and m["generador"] == "capa" and not referencia_valida(capas, c, m.get("capa")):
+            m["capa"] = ""
+
+
+def mascara_ampliada(m, ancho):
+    """La máscara ``m`` con su zona visible crecida en ``ancho`` (fracción de superficie):
+    «alrededor» es la ampliada menos la original."""
+    m = copy.deepcopy(m)
+    ancho = _acotar(ancho)
+    if m["generador"] == "altura":
+        d = ancho * 2.0 * (m["hasta"] - m["desde"])
+        d = -d if m.get("invertir") else d
+        m["desde"] += d
+        m["hasta"] += d
+    else:
+        c = m.get("cantidad", 0.5)
+        m["cantidad"] = _acotar(c - ancho if m.get("invertir") else c + ancho)
+    return m
 
 
 def a_json(pila):
