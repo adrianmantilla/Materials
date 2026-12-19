@@ -23,11 +23,43 @@
      "rugosidad": 0.9
     },
     "variacion": {
-     "altura": 0.0,
+     "altura": 0.35,
      "color": 0.2,
-     "escala": 30.0,
-     "grunge": "",
+     "escala": 25.0,
+     "grunge": "poros",
      "rugosidad": 0.08
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c2",
+    "mascara": {
+     "cantidad": 0.1,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala": 80.0,
+     "escala_ruido": 4.0,
+     "generador": "textura",
+     "grunge": "chorretones",
+     "grunge_borde": "",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.0
+    },
+    "nombre": "Chorretones",
+    "opacidad": 0.5,
+    "valores": {
+     "altura": 0.5,
+     "color_base": "#5f5b53",
+     "metal": 0.0,
+     "rugosidad": 0.8
     },
     "visible": true
    },
@@ -38,7 +70,7 @@
      "metal",
      "altura"
     ],
-    "id": "c2",
+    "id": "c3",
     "mascara": {
      "cantidad": 0.3,
      "contraste": 0.0,
@@ -76,21 +108,22 @@
      "color_base",
      "rugosidad"
     ],
-    "id": "c3",
+    "id": "c4",
     "mascara": {
      "cantidad": 0.2,
      "contraste": 0.0,
      "dureza": 0.3,
-     "escala_ruido": 4.0,
+     "escala_ruido": 40.0,
      "generador": "huecos",
-     "grunge_borde": "",
+     "grunge_borde": "manchas",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
      "radio": 6.0,
-     "ruido_borde": 0.5
+     "ruido_borde": 0.5,
+     "suavizado": 0.0
     },
     "nombre": "Mugre en rincones",
     "opacidad": 0.8,
@@ -116,7 +149,7 @@
      "metal",
      "altura"
     ],
-    "id": "c4",
+    "id": "c5",
     "mascara": {
      "cantidad": 0.05,
      "contraste": 0.0,
@@ -130,7 +163,8 @@
       1.0
      ],
      "radio": 2.5,
-     "ruido_borde": 0.6
+     "ruido_borde": 0.6,
+     "suavizado": 0.0
     },
     "nombre": "Cantos rozados",
     "opacidad": 1.0,

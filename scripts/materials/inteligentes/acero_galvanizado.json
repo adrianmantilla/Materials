@@ -40,6 +40,40 @@
     ],
     "id": "c2",
     "mascara": {
+     "cantidad": 0.06,
+     "contraste": 0.0,
+     "dureza": 0.6,
+     "escala": 40.0,
+     "escala_ruido": 4.0,
+     "generador": "textura",
+     "grunge": "aranazos_direccionales",
+     "grunge_borde": "",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.0
+    },
+    "nombre": "Roces",
+    "opacidad": 1.0,
+    "valores": {
+     "altura": 0.45,
+     "color_base": "#b9bbba",
+     "metal": 1.0,
+     "rugosidad": 0.3
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal",
+     "altura"
+    ],
+    "id": "c3",
+    "mascara": {
      "cantidad": 0.15,
      "contraste": 0.0,
      "dureza": 0.5,
@@ -76,21 +110,22 @@
      "color_base",
      "rugosidad"
     ],
-    "id": "c3",
+    "id": "c4",
     "mascara": {
      "cantidad": 0.12,
      "contraste": 0.0,
      "dureza": 0.3,
-     "escala_ruido": 4.0,
+     "escala_ruido": 40.0,
      "generador": "huecos",
-     "grunge_borde": "",
+     "grunge_borde": "manchas",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
      "radio": 6.0,
-     "ruido_borde": 0.5
+     "ruido_borde": 0.5,
+     "suavizado": 0.0
     },
     "nombre": "Mugre en rincones",
     "opacidad": 0.6,

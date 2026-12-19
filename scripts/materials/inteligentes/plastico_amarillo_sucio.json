@@ -43,21 +43,22 @@
      "cantidad": 0.06,
      "contraste": 0.0,
      "dureza": 0.4,
-     "escala_ruido": 4.0,
+     "escala_ruido": 30.0,
      "generador": "bordes",
-     "grunge_borde": "",
+     "grunge_borde": "aranazos_finos",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
      "radio": 2.5,
-     "ruido_borde": 0.5
+     "ruido_borde": 0.6,
+     "suavizado": 0.0
     },
     "nombre": "Roces",
     "opacidad": 1.0,
     "valores": {
-     "altura": 0.5,
+     "altura": 0.45,
      "color_base": "#e9d38a",
      "metal": 0.0,
      "rugosidad": 0.7
@@ -67,23 +68,58 @@
    {
     "canales": [
      "color_base",
-     "rugosidad"
+     "rugosidad",
+     "metal",
+     "altura"
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.2,
+     "cantidad": 0.04,
      "contraste": 0.0,
-     "dureza": 0.3,
+     "dureza": 0.8,
+     "escala": 30.0,
      "escala_ruido": 4.0,
-     "generador": "huecos",
+     "generador": "textura",
+     "grunge": "aranazos_finos",
      "grunge_borde": "",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
+     "ruido_borde": 0.0
+    },
+    "nombre": "Arañazos",
+    "opacidad": 1.0,
+    "valores": {
+     "altura": 0.42,
+     "color_base": "#e3c766",
+     "metal": 0.0,
+     "rugosidad": 0.6
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c4",
+    "mascara": {
+     "cantidad": 0.2,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala_ruido": 40.0,
+     "generador": "huecos",
+     "grunge_borde": "manchas",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
      "radio": 6.0,
-     "ruido_borde": 0.5
+     "ruido_borde": 0.5,
+     "suavizado": 0.0
     },
     "nombre": "Mugre en rincones",
     "opacidad": 0.8,
@@ -107,15 +143,15 @@
      "color_base",
      "rugosidad"
     ],
-    "id": "c4",
+    "id": "c5",
     "mascara": {
      "cantidad": 0.25,
      "contraste": 0.0,
      "dureza": 0.5,
      "eje": "+Y",
-     "escala_ruido": 8.0,
+     "escala_ruido": 30.0,
      "generador": "direccion",
-     "grunge_borde": "",
+     "grunge_borde": "polvo",
      "invertir": false,
      "nivel": [
       0.0,
@@ -133,10 +169,10 @@
     },
     "variacion": {
      "altura": 0.0,
-     "color": 0.2,
-     "escala": 10.0,
-     "grunge": "",
-     "rugosidad": 0.0
+     "color": 0.3,
+     "escala": 30.0,
+     "grunge": "polvo",
+     "rugosidad": 0.05
     },
     "visible": true
    }

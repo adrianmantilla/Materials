@@ -23,10 +23,10 @@
      "rugosidad": 0.5
     },
     "variacion": {
-     "altura": 0.0,
+     "altura": 0.25,
      "color": 0.15,
-     "escala": 2.0,
-     "grunge": "",
+     "escala": 15.0,
+     "grunge": "grano",
      "rugosidad": 0.3
     },
     "visible": true
@@ -52,7 +52,8 @@
       1.0
      ],
      "radio": 2.5,
-     "ruido_borde": 0.5
+     "ruido_borde": 0.5,
+     "suavizado": 0.0
     },
     "nombre": "Roces",
     "opacidad": 1.0,
@@ -75,9 +76,9 @@
      "contraste": 0.0,
      "dureza": 0.5,
      "eje": "+Y",
-     "escala_ruido": 8.0,
+     "escala_ruido": 30.0,
      "generador": "direccion",
-     "grunge_borde": "",
+     "grunge_borde": "polvo",
      "invertir": false,
      "nivel": [
       0.0,
@@ -95,10 +96,10 @@
     },
     "variacion": {
      "altura": 0.0,
-     "color": 0.2,
-     "escala": 10.0,
-     "grunge": "",
-     "rugosidad": 0.0
+     "color": 0.3,
+     "escala": 30.0,
+     "grunge": "polvo",
+     "rugosidad": 0.05
     },
     "visible": true
    }

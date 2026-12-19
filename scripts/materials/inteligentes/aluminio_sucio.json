@@ -23,11 +23,11 @@
      "rugosidad": 0.32
     },
     "variacion": {
-     "altura": 0.0,
+     "altura": 0.15,
      "color": 0.06,
-     "escala": 6.0,
-     "grunge": "",
-     "rugosidad": 0.3
+     "escala": 40.0,
+     "grunge": "aranazos_direccionales",
+     "rugosidad": 0.35
     },
     "visible": true
    },
@@ -81,16 +81,17 @@
      "cantidad": 0.15,
      "contraste": 0.0,
      "dureza": 0.3,
-     "escala_ruido": 4.0,
+     "escala_ruido": 40.0,
      "generador": "huecos",
-     "grunge_borde": "",
+     "grunge_borde": "manchas",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
      "radio": 6.0,
-     "ruido_borde": 0.5
+     "ruido_borde": 0.5,
+     "suavizado": 0.0
     },
     "nombre": "Mugre en rincones",
     "opacidad": 0.8,

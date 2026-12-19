@@ -17,13 +17,13 @@
     "nombre": "Madera vieja",
     "opacidad": 1.0,
     "valores": {
-     "altura": 0.5,
+     "altura": 0.35,
      "color_base": "#7a6650",
      "metal": 0.0,
      "rugosidad": 0.8
     },
     "variacion": {
-     "altura": 0.0,
+     "altura": 0.2,
      "color": 0.3,
      "escala": 2.0,
      "grunge": "",
@@ -42,22 +42,23 @@
     "mascara": {
      "cantidad": 0.2,
      "contraste": 0.0,
-     "dureza": 0.8,
-     "escala_ruido": 6.0,
+     "dureza": 0.85,
+     "escala_ruido": 90.0,
      "generador": "bordes",
-     "grunge_borde": "",
+     "grunge_borde": "desconchado",
      "invertir": true,
      "nivel": [
       0.0,
       1.0
      ],
      "radio": 2.5,
-     "ruido_borde": 0.8
+     "ruido_borde": 0.8,
+     "suavizado": 0.0
     },
     "nombre": "Pintura blanca",
     "opacidad": 1.0,
     "valores": {
-     "altura": 0.5,
+     "altura": 0.65,
      "color_base": "#ddd8cc",
      "metal": 0.0,
      "rugosidad": 0.55
@@ -80,27 +81,35 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.03,
+     "cantidad": 0.05,
      "contraste": 0.0,
-     "dureza": 0.9,
-     "escala": 4.0,
+     "dureza": 0.85,
+     "escala": 40.0,
      "escala_ruido": 4.0,
-     "generador": "ruido",
+     "generador": "textura",
+     "grunge": "saltados",
      "grunge_borde": "",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
-     "ruido_borde": 0.4
+     "ruido_borde": 0.0
     },
-    "nombre": "Saltados sueltos",
+    "nombre": "Desconchones",
     "opacidad": 1.0,
     "valores": {
-     "altura": 0.5,
+     "altura": 0.35,
      "color_base": "#7a6650",
      "metal": 0.0,
      "rugosidad": 0.8
+    },
+    "variacion": {
+     "altura": 0.1,
+     "color": 0.1,
+     "escala": 30.0,
+     "grunge": "aranazos_finos",
+     "rugosidad": 0.2
     },
     "visible": true
    },
@@ -111,19 +120,51 @@
     ],
     "id": "c4",
     "mascara": {
+     "ancho": 0.012,
+     "capa": "c3",
+     "contraste": 0.0,
+     "escala_ruido": 4.0,
+     "generador": "capa",
+     "grunge_borde": "",
+     "invertir": false,
+     "modo": "alrededor",
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.0
+    },
+    "nombre": "Sombra junto al desconchado",
+    "opacidad": 0.5,
+    "valores": {
+     "altura": 0.5,
+     "color_base": "#4a3e30",
+     "metal": 0.0,
+     "rugosidad": 0.85
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c5",
+    "mascara": {
      "cantidad": 0.15,
      "contraste": 0.0,
      "dureza": 0.3,
-     "escala_ruido": 4.0,
+     "escala_ruido": 40.0,
      "generador": "huecos",
-     "grunge_borde": "",
+     "grunge_borde": "manchas",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
      "radio": 6.0,
-     "ruido_borde": 0.5
+     "ruido_borde": 0.5,
+     "suavizado": 0.0
     },
     "nombre": "Mugre en rincones",
     "opacidad": 0.8,

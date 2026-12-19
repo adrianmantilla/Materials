@@ -52,7 +52,8 @@
       1.0
      ],
      "radio": 6.0,
-     "ruido_borde": 0.5
+     "ruido_borde": 0.5,
+     "suavizado": 0.0
     },
     "nombre": "Pátina oscura",
     "opacidad": 1.0,
@@ -125,7 +126,8 @@
       1.0
      ],
      "radio": 2.5,
-     "ruido_borde": 0.0
+     "ruido_borde": 0.0,
+     "suavizado": 0.0
     },
     "nombre": "Brillo en relieves",
     "opacidad": 1.0,

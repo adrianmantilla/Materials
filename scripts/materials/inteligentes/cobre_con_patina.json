@@ -125,7 +125,8 @@
       1.0
      ],
      "radio": 6.0,
-     "ruido_borde": 0.8
+     "ruido_borde": 0.8,
+     "suavizado": 0.0
     },
     "nombre": "Pátina",
     "opacidad": 0.8,
@@ -165,7 +166,8 @@
       1.0
      ],
      "radio": 2.5,
-     "ruido_borde": 0.0
+     "ruido_borde": 0.0,
+     "suavizado": 0.0
     },
     "nombre": "Cantos pulidos",
     "opacidad": 1.0,

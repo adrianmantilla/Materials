@@ -387,8 +387,10 @@ def main():
     p.boton_aplicar_int.click()
     compilar("aplicar material inteligente")
     pila = cm.leer_pila(bidon)
-    comprobar([c["nombre"] for c in pila["capas"]] == ["Acero", "Pintura", "Óxido", "Mugre en rincones", "Polvo"],
-              "pila del material inteligente en el bidón")
+    esperado = ["Acero", "Pintura", "Saltados", "Óxido alrededor de los saltados", "Arañazos", "Chorretones",
+                "Óxido", "Mugre en rincones", "Polvo"]
+    comprobar([c["nombre"] for c in pila["capas"]] == esperado,
+              "pila del material inteligente en el bidón: {}".format([c["nombre"] for c in pila["capas"]]))
     comprobar(all(c["mascara"].get("calibracion") for c in pila["capas"]
                   if c["mascara"] and c["mascara"]["generador"] in cp.CALIBRABLES), "máscaras calibradas en el bidón")
     render("fase4_bidon_metal_azul")
@@ -413,7 +415,7 @@ def main():
     comprobar(all(cmds.getAttr(l + ".visibility") == v for l, v in luces.items() if cmds.objExists(l)),
               "las luces de la escena quedan como estaban")
     comprobar(cmds.undoInfo(query=True, undoName=True) == deshacer_antes, "la miniatura no entra en Ctrl+Z")
-    comprobar(cm.leer_pila(bidon) == pila or len(cm.leer_pila(bidon)["capas"]) == 5, "el bidón conserva su pila")
+    comprobar(cm.leer_pila(bidon) == pila or len(cm.leer_pila(bidon)["capas"]) == 9, "el bidón conserva su pila")
     e = p.inteligente_actual()
     comprobar(bool(e and e["propio"]), "el guardado sale elegido en la rejilla")
     comprobar(p.borrar_inteligente(confirmar=False) and not os.path.exists(ruta or ""), "borrar el material propio")
