@@ -113,12 +113,12 @@
     ],
     "id": "c4",
     "mascara": {
-     "cantidad": 0.25,
+     "cantidad": 0.2,
      "contraste": 0.0,
-     "dureza": 0.2,
-     "escala_ruido": 3.0,
+     "dureza": 0.5,
+     "escala_ruido": 40.0,
      "generador": "huecos",
-     "grunge_borde": "",
+     "grunge_borde": "manchas",
      "invertir": false,
      "nivel": [
       0.0,
@@ -129,10 +129,10 @@
      "suavizado": 0.0
     },
     "nombre": "Pátina",
-    "opacidad": 0.8,
+    "opacidad": 0.65,
     "valores": {
      "altura": 0.5,
-     "color_base": "#7a9484",
+     "color_base": "#6c8576",
      "metal": 0.0,
      "rugosidad": 0.85
     },

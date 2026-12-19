@@ -18,7 +18,7 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.5,
-     "color_base": "#363633",
+     "color_base": "#434340",
      "metal": 0.0,
      "rugosidad": 0.95
     },
@@ -40,7 +40,7 @@
     ],
     "id": "c2",
     "mascara": {
-     "cantidad": 0.08,
+     "cantidad": 0.1,
      "contraste": 0.0,
      "dureza": 0.3,
      "escala_ruido": 4.0,
@@ -59,9 +59,9 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.5,
-     "color_base": "#46443f",
+     "color_base": "#55534e",
      "metal": 0.0,
-     "rugosidad": 0.8
+     "rugosidad": 0.55
     },
     "visible": true
    },

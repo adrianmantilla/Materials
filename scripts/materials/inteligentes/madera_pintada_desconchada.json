@@ -59,7 +59,7 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.65,
-     "color_base": "#ddd8cc",
+     "color_base": "#c9c2b2",
      "metal": 0.0,
      "rugosidad": 0.55
     },
@@ -81,13 +81,13 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.05,
+     "cantidad": 0.12,
      "contraste": 0.0,
      "dureza": 0.85,
-     "escala": 40.0,
+     "escala": 90.0,
      "escala_ruido": 4.0,
      "generador": "textura",
-     "grunge": "saltados",
+     "grunge": "desconchado",
      "grunge_borde": "",
      "invertir": false,
      "nivel": [

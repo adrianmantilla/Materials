@@ -40,7 +40,7 @@
     ],
     "id": "c2",
     "mascara": {
-     "cantidad": 0.1,
+     "cantidad": 0.14,
      "contraste": 0.0,
      "dureza": 0.4,
      "escala_ruido": 30.0,
@@ -59,9 +59,9 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.5,
-     "color_base": "#6b6a67",
+     "color_base": "#85837e",
      "metal": 0.0,
-     "rugosidad": 0.7
+     "rugosidad": 0.75
     },
     "visible": true
    },

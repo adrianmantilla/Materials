@@ -42,7 +42,7 @@
     "mascara": {
      "cantidad": 0.3,
      "contraste": 0.0,
-     "dureza": 0.3,
+     "dureza": 0.05,
      "escala": 20.0,
      "escala_ruido": 4.0,
      "generador": "ruido",

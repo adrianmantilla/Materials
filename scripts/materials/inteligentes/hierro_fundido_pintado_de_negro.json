@@ -23,10 +23,10 @@
      "rugosidad": 0.55
     },
     "variacion": {
-     "altura": 0.3,
+     "altura": 0.2,
      "color": 0.1,
-     "escala": 25.0,
-     "grunge": "poros",
+     "escala": 2.0,
+     "grunge": "",
      "rugosidad": 0.2
     },
     "visible": true
@@ -59,7 +59,7 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.6,
-     "color_base": "#1d1d1d",
+     "color_base": "#262626",
      "metal": 0.0,
      "rugosidad": 0.35
     },

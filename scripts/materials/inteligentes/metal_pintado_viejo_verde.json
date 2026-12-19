@@ -64,10 +64,10 @@
      "rugosidad": 0.45
     },
     "variacion": {
-     "altura": 0.06,
+     "altura": 0.03,
      "color": 0.12,
-     "escala": 15.0,
-     "grunge": "grano",
+     "escala": 6.0,
+     "grunge": "",
      "rugosidad": 0.2
     },
     "visible": true
@@ -81,7 +81,7 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.03,
+     "cantidad": 0.06,
      "contraste": 0.0,
      "dureza": 0.85,
      "escala": 40.0,
@@ -121,7 +121,7 @@
     ],
     "id": "c4",
     "mascara": {
-     "ancho": 0.015,
+     "ancho": 0.05,
      "capa": "c3",
      "contraste": 0.0,
      "escala_ruido": 4.0,
@@ -136,7 +136,7 @@
      "ruido_borde": 0.0
     },
     "nombre": "Óxido alrededor de los saltados",
-    "opacidad": 0.8,
+    "opacidad": 0.9,
     "valores": {
      "altura": 0.5,
      "color_base": "#6e3f24",
@@ -193,7 +193,7 @@
     ],
     "id": "c6",
     "mascara": {
-     "cantidad": 0.08,
+     "cantidad": 0.12,
      "contraste": 0.0,
      "dureza": 0.3,
      "escala": 80.0,
@@ -209,7 +209,7 @@
      "ruido_borde": 0.0
     },
     "nombre": "Chorretones",
-    "opacidad": 0.55,
+    "opacidad": 0.65,
     "valores": {
      "altura": 0.5,
      "color_base": "#7a4a2f",
@@ -266,7 +266,7 @@
     ],
     "id": "c8",
     "mascara": {
-     "cantidad": 0.12,
+     "cantidad": 0.15,
      "contraste": 0.0,
      "dureza": 0.3,
      "escala_ruido": 40.0,
@@ -282,7 +282,7 @@
      "suavizado": 0.0
     },
     "nombre": "Mugre en rincones",
-    "opacidad": 0.6,
+    "opacidad": 0.7,
     "valores": {
      "altura": 0.5,
      "color_base": "#2e2a24",

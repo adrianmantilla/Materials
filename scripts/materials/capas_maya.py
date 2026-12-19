@@ -213,6 +213,10 @@ def _grunge(red, sufijo, clave, escala_cm, semilla=""):
         cmds.setAttr(imagen + ".colorSpace", "Raw", type="string")
     except RuntimeError:
         pass
+    # un nivel de mipmap más fino: lo fino (saltados, arañazos) no se aguará a distancia y no
+    # se queda bajo el corte de la máscara (el esmalte perdía sus saltados en la miniatura)
+    if _hay(imagen, "aiMipBias"):
+        cmds.setAttr(imagen + ".aiMipBias", -1)
     tri = red.nodo("aiTriplanar", sufijo + "_grunge", asTexture=True)
     cmds.connectAttr(imagen + ".outColor", tri + ".input")
     e = 1.0 / max(escala_cm, 0.01)
@@ -320,7 +324,8 @@ def _generador(red, capa_id, m):
 
 GENERADORES_MAPA = ("bordes", "huecos")
 RESOLUCION_MAPA = 1024
-MUESTRAS_MAPA = {"aiAmbientOcclusion": 48, "aiCurvature": 16}
+# con aa 2 (4 muestras por texel) y estas, el bidón tardaba ~6 min con 48 de AO y aa 3 (19-dic)
+MUESTRAS_MAPA = {"aiAmbientOcclusion": 16, "aiCurvature": 8}
 
 
 def _stats(herramienta, ruta, clave="Stats Avg:"):
@@ -339,7 +344,7 @@ def _stats(herramienta, ruta, clave="Stats Avg:"):
     return None
 
 
-def _hornear_crudo(t, plug, resolucion, carpeta, nombre, muestras=3):
+def _hornear_crudo(t, plug, resolucion, carpeta, nombre, muestras=2):
     """Hornea un float tal cual (sin acotar ni extender bordes) a EXR. Devuelve la ruta."""
     import glob
     import os
@@ -408,7 +413,19 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
         uno = red.utilidad("aiRange", "mapa_uno")
         cmds.setAttr(uno + ".input", 1, 1, 1, type="double3")
         senal = _hornear_crudo(t, origen, resolucion, trabajo, "senal")
-        cobertura = _hornear_crudo(t, uno + ".outColorR", resolucion, trabajo, "cobertura", muestras=1)
+        # la cobertura de las UV es la misma para todas las máscaras del objeto: se guarda
+        malla = hashlib.sha1("{}|{}".format(clave_calibracion(t, {"generador": "cobertura"}), resolucion)
+                             .encode("utf-8")).hexdigest()[:10]
+        cobertura = os.path.join(carpeta, "cobertura_{}.exr".format(malla))
+        if not os.path.exists(cobertura):
+            for viejo in os.listdir(carpeta):
+                if viejo.startswith("cobertura_"):
+                    try:
+                        os.remove(os.path.join(carpeta, viejo))
+                    except OSError:
+                        pass
+            hecho = _hornear_crudo(t, uno + ".outColorR", resolucion, trabajo, "cobertura", muestras=1)
+            shutil.move(hecho, cobertura)
         # texeles por cm: resolución · √(fracción de la textura ocupada / área del objeto)
         fraccion = (_stats(herramienta, cobertura) or [0.5])[0]
         try:
@@ -422,14 +439,17 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
         pequena = max(16, resolucion // reduccion)
         sigma_p = sigma * pequena / float(resolucion)
         nucleo = max(3, 2 * int(3.0 * sigma_p) + 1)
-        orden = [herramienta, senal, "--ch", "R,G=R,B=R", cobertura, "--ch", "A=R", "--chappend", "--fillholes"]
+        # --fillholes trata el color como premultiplicado y lo divide por la alfa: sin --premult
+        # el mapa del bidón llegaba a 477 en los bordes de las islas (19-dic)
+        orden = [herramienta, senal, "--ch", "R,G=R,B=R", cobertura, "--ch", "A=R", "--chappend",
+                 "--premult", "--fillholes"]
         if pequena < resolucion:
             orden += ["--resize", "{0}x{0}".format(pequena)]
         orden += ["--blur", "{0}x{0}".format(nucleo)]
         if pequena < resolucion:
             orden += ["--resize", "{0}x{0}".format(resolucion)]
         temporal = ruta + ".tmp.exr"
-        orden += ["--ch", "R,G,B", "-d", "half", "-o", temporal]
+        orden += ["--ch", "R,G,B", "--clamp:min=0:max=2", "-d", "half", "-o", temporal]
         resultado = subprocess.run(orden, capture_output=True, text=True, timeout=300)
         if resultado.returncode != 0 or not os.path.exists(temporal):
             raise cp.ErrorPila("oiiotool no pudo suavizar el mapa: {}".format((resultado.stderr or "")[-400:]))

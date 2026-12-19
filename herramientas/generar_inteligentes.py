@@ -46,14 +46,15 @@ def aranado(color=0.0, rugosidad=0.35, altura=0.25, grunge="aranazos_finos"):
             "escala": 30.0 if grunge == "aranazos_finos" else 40.0}
 
 
-def saltados(p, cantidad, color, rug, metal, altura=0.3, nombre="Saltados", oxido_alrededor=None):
+def saltados(p, cantidad, color, rug, metal, altura=0.3, nombre="Saltados", oxido_alrededor=None,
+             grunge="saltados", escala=40.0):
     """Saltados de la pintura (textura) que dejan ver lo de debajo y, si se pide, óxido justo
     alrededor de cada saltado."""
-    c = capa(p, nombre, color, rug, metal, m("textura", grunge="saltados", escala=40.0, cantidad=cantidad,
+    c = capa(p, nombre, color, rug, metal, m("textura", grunge=grunge, escala=escala, cantidad=cantidad,
                                               dureza=0.85), altura=altura, var=aranado(0.1, 0.2, 0.1))
     if oxido_alrededor:
         capa(p, "Óxido alrededor de los saltados", oxido_alrededor, 0.85, 0.0,
-             m("capa", capa=c["id"], modo="alrededor", ancho=0.015), canales=SIN_ALTURA, opacidad=0.8,
+             m("capa", capa=c["id"], modo="alrededor", ancho=0.05), canales=SIN_ALTURA, opacidad=0.9,
              var=(0.25, 0.1, 3.0))
     return c
 
@@ -95,13 +96,13 @@ def metal_pintado(nombre, pintura, descripcion):
     capa(p, "Acero", "#8c8c8a", 0.42, 1.0, altura=0.35, var=aranado(0.12, 0.3, 0.2))
     capa(p, "Pintura", pintura, 0.45, 0.0, m("bordes", cantidad=0.07, dureza=0.75, invertir=True,
                                             ruido_borde=0.7, escala_ruido=40.0, grunge_borde="saltados"),
-         altura=0.6, var={"color": 0.12, "rugosidad": 0.2, "altura": 0.06, "escala": 15.0, "grunge": "grano"})
-    saltados(p, 0.03, "#8c8c8a", 0.42, 1.0, altura=0.35, oxido_alrededor="#6e3f24")
+         altura=0.6, var={"color": 0.12, "rugosidad": 0.2, "altura": 0.03, "escala": 6.0})
+    saltados(p, 0.06, "#8c8c8a", 0.42, 1.0, altura=0.35, oxido_alrededor="#6e3f24")
     capa(p, "Arañazos", "#9a9a98", 0.38, 1.0, m("textura", grunge="aranazos_finos", escala=30.0,
                                                 cantidad=0.02, dureza=0.9), altura=0.45)
-    chorretones(p)
+    chorretones(p, cantidad=0.12, opacidad=0.65)
     oxido(p)
-    mugre(p, 0.12, opacidad=0.6)
+    mugre(p, 0.15, opacidad=0.7)
     polvo(p)
     return nombre, "Metal", descripcion, p
 
@@ -126,8 +127,8 @@ def materiales():
 
     p = cp.nueva_pila()
     capa(p, "Hierro fundido", "#55524e", 0.55, 1.0, altura=0.4,
-         var={"color": 0.1, "rugosidad": 0.2, "altura": 0.3, "grunge": "poros", "escala": 25.0})
-    capa(p, "Pintura negra", "#1d1d1d", 0.35, 0.0, m("bordes", cantidad=0.05, dureza=0.75, invertir=True,
+         var={"color": 0.1, "rugosidad": 0.2, "altura": 0.2, "escala": 2.0})
+    capa(p, "Pintura negra", "#262626", 0.35, 0.0, m("bordes", cantidad=0.05, dureza=0.75, invertir=True,
                                                     ruido_borde=0.6, escala_ruido=40.0, grunge_borde="saltados"),
          altura=0.6, var=(0.1, 0.25, 20.0))
     oxido(p, 0.1, color="#5a3a28", opacidad=0.85)
@@ -138,15 +139,15 @@ def materiales():
     capa(p, "Aluminio", "#c9cacb", 0.32, 1.0, var=aranado(0.06, 0.35, 0.15, "aranazos_direccionales"))
     capa(p, "Manchas", "#9a9690", 0.6, 0.6, m("ruido", escala=12.0, cantidad=0.25, dureza=0.3),
          opacidad=0.6, var=(0.15, 0.2, 4.0))
-    mugre(p, 0.15)
+    mugre(p, 0.22)   # más mugre en las juntas
     lista.append(("Aluminio sucio", "Metal", "Aluminio con manchas mates y mugre en los rincones.", p))
 
     p = cp.nueva_pila()
     capa(p, "Galvanizado", "#a7a9a8", 0.42, 1.0, var=(0.18, 0.35, 5.0))
     capa(p, "Roces", "#b9bbba", 0.3, 1.0, m("textura", grunge="aranazos_direccionales", escala=40.0,
                                             cantidad=0.06, dureza=0.6), altura=0.45)
-    capa(p, "Óxido blanco", "#cfd0cc", 0.8, 0.0, m("ruido", escala=8.0, cantidad=0.15, dureza=0.5,
-                                                   ruido_borde=0.4), opacidad=0.8, var=(0.1, 0.1, 3.0))
+    capa(p, "Óxido blanco", "#c4c5c1", 0.8, 0.0, m("ruido", escala=3.0, cantidad=0.12, dureza=0.4,
+                                                   ruido_borde=0.4), opacidad=0.5, var=(0.1, 0.1, 3.0))
     mugre(p, 0.12, opacidad=0.6)
     lista.append(("Acero galvanizado", "Metal", "Chapa galvanizada con flores de zinc y manchas blanquecinas.", p))
 
@@ -156,15 +157,16 @@ def materiales():
          opacidad=0.85)
     capa(p, "Pátina en manchas", "#7d8f80", 0.85, 0.0, m("ruido", escala=6.0, cantidad=0.15, dureza=0.3,
                                                          ruido_borde=0.5), opacidad=0.6, var=(0.25, 0.1, 3.0))
-    capa(p, "Pátina", "#7a9484", 0.85, 0.0, m("huecos", cantidad=0.25, dureza=0.2, ruido_borde=0.8,
-                                             escala_ruido=3.0), opacidad=0.8, var=(0.35, 0.1, 2.5))
+    capa(p, "Pátina", "#6c8576", 0.85, 0.0, m("huecos", cantidad=0.2, dureza=0.5, ruido_borde=0.8,
+                                             escala_ruido=40.0, grunge_borde="manchas"), opacidad=0.65,
+         var=(0.35, 0.1, 2.5))
     capa(p, "Cantos pulidos", "#e0a070", 0.18, 1.0, m("bordes", cantidad=0.05, dureza=0.6))
     lista.append(("Cobre con pátina", "Metal", "Cobre envejecido: pátina verde en los rincones y cantos brillantes.", p))
 
     p = cp.nueva_pila()
     capa(p, "Latón", "#c6a458", 0.32, 1.0, var=aranado(0.1, 0.25, 0.1))
-    capa(p, "Latón apagado", "#6f5a2c", 0.5, 1.0, m("ruido", escala=9.0, cantidad=0.35, dureza=0.3),
-         opacidad=0.7)
+    capa(p, "Latón apagado", "#6f5a2c", 0.5, 1.0, m("huecos", cantidad=0.3, dureza=0.3, ruido_borde=0.6,
+                                                    grunge_borde="manchas", escala_ruido=40.0), opacidad=0.7)
     mugre(p, 0.18, "#2a251c")
     capa(p, "Cantos pulidos", "#e8cf8a", 0.15, 1.0, m("bordes", cantidad=0.05, dureza=0.6))
     lista.append(("Latón gastado", "Metal", "Pomos, lámparas y herrajes: latón apagado con cantos frotados.", p))
@@ -172,13 +174,17 @@ def materiales():
     p = cp.nueva_pila()
     capa(p, "Bronce", "#8a6838", 0.4, 1.0, var=(0.15, 0.2, 8.0))
     capa(p, "Pátina oscura", "#2e2a22", 0.6, 0.3, m("huecos", cantidad=0.3, dureza=0.3, ruido_borde=0.5))
-    capa(p, "Pátina verde", "#5b8f78", 0.85, 0.0, m("ruido", escala=14.0, cantidad=0.2, dureza=0.5,
-                                                    ruido_borde=0.5), var=(0.2, 0.1, 4.0))
+    capa(p, "Pátina que escurre", "#5b8f78", 0.85, 0.0, m("textura", grunge="chorretones", escala=80.0,
+                                                          cantidad=0.12, dureza=0.3), opacidad=0.6,
+         canales=SIN_ALTURA)
+    capa(p, "Pátina verde", "#5b8f78", 0.85, 0.0, m("huecos", cantidad=0.15, dureza=0.4, ruido_borde=0.7,
+                                                    grunge_borde="manchas", escala_ruido=40.0),
+         var=(0.2, 0.1, 4.0))
     capa(p, "Brillo en relieves", "#c09858", 0.25, 1.0, m("bordes", cantidad=0.06, dureza=0.5))
     lista.append(("Bronce de estatua", "Metal", "Bronce a la intemperie: pátina oscura y verde, relieves frotados.", p))
 
     p = cp.nueva_pila()
-    capa(p, "Madera", "#9b6533", 0.6, 0.0, altura=0.45, var={"color": 0.3, "rugosidad": 0.2, "altura": 0.15,
+    capa(p, "Madera", "#8a5a32", 0.6, 0.0, altura=0.45, var={"color": 0.4, "rugosidad": 0.2, "altura": 0.15,
                                                              "escala": 2.5})
     capa(p, "Barniz", "#7b4a22", 0.18, 0.0, m("bordes", cantidad=0.06, dureza=0.5, invertir=True,
                                              ruido_borde=0.6, escala_ruido=30.0, grunge_borde="aranazos_finos"),
@@ -190,10 +196,10 @@ def materiales():
     p = cp.nueva_pila()
     capa(p, "Madera vieja", "#7a6650", 0.8, 0.0, altura=0.35, var={"color": 0.3, "rugosidad": 0.1, "altura": 0.2,
                                                                    "escala": 2.0})
-    capa(p, "Pintura blanca", "#ddd8cc", 0.55, 0.0, m("bordes", cantidad=0.2, dureza=0.85, invertir=True,
+    capa(p, "Pintura blanca", "#c9c2b2", 0.55, 0.0, m("bordes", cantidad=0.2, dureza=0.85, invertir=True,
                                                       ruido_borde=0.8, escala_ruido=90.0, grunge_borde="desconchado"),
          altura=0.65, var=(0.06, 0.15, 15.0))
-    saltados(p, 0.05, "#7a6650", 0.8, 0.0, altura=0.35, nombre="Desconchones")
+    saltados(p, 0.12, "#7a6650", 0.8, 0.0, altura=0.35, nombre="Desconchones", grunge="desconchado", escala=90.0)
     capa(p, "Sombra junto al desconchado", "#4a3e30", 0.85, 0.0,
          m("capa", capa=p["capas"][-1]["id"], modo="alrededor", ancho=0.012), canales=COLOR_RUG, opacidad=0.5)
     mugre(p, 0.15, "#3d342a")
@@ -201,17 +207,17 @@ def materiales():
 
     p = cp.nueva_pila()
     capa(p, "Plástico", "#d9b23a", 0.42, 0.0, var=(0.05, 0.15, 10.0))
-    capa(p, "Roces", "#e9d38a", 0.7, 0.0, m("bordes", cantidad=0.06, dureza=0.4, ruido_borde=0.6,
-                                            grunge_borde="aranazos_finos", escala_ruido=30.0), altura=0.45)
+    capa(p, "Roces", "#e9d38a", 0.7, 0.0, m("bordes", cantidad=0.06, dureza=0.4, ruido_borde=0.5), altura=0.45)
     capa(p, "Arañazos", "#e3c766", 0.6, 0.0, m("textura", grunge="aranazos_finos", escala=30.0, cantidad=0.04,
                                                dureza=0.8), altura=0.42)
-    mugre(p, 0.2, "#3a3328")
+    mugre(p, 0.28, "#3a3328", opacidad=0.85)
+    chorretones(p, "#5a5040", 0.1, 0.5)
     polvo(p, 0.25)
     lista.append(("Plástico amarillo sucio", "Plástico", "Cascos, carcasas y cajas de obra: roces claros y mugre.", p))
 
     p = cp.nueva_pila()
     capa(p, "Plástico negro", "#1e1e20", 0.2, 0.0, var=(0.08, 0.15, 10.0))
-    capa(p, "Cantos blanqueados", "#6b6a67", 0.7, 0.0, m("bordes", cantidad=0.1, dureza=0.4, ruido_borde=0.6,
+    capa(p, "Cantos blanqueados", "#85837e", 0.75, 0.0, m("bordes", cantidad=0.14, dureza=0.4, ruido_borde=0.6,
                                                          grunge_borde="aranazos_finos", escala_ruido=30.0))
     capa(p, "Roces", "#3a3a3b", 0.45, 0.0, m("textura", grunge="aranazos_direccionales", escala=40.0,
                                              cantidad=0.08, dureza=0.6), altura=0.46)
@@ -219,8 +225,8 @@ def materiales():
     lista.append(("Plástico negro gastado", "Plástico", "Mandos, aparatos y piezas de coche con los cantos gastados.", p))
 
     p = cp.nueva_pila()
-    capa(p, "Goma", "#363633", 0.95, 0.0, var=(0.08, 0.05, 4.0))
-    capa(p, "Goma desgastada", "#46443f", 0.8, 0.0, m("bordes", cantidad=0.08, dureza=0.3))
+    capa(p, "Goma", "#434340", 0.95, 0.0, var=(0.08, 0.05, 4.0))
+    capa(p, "Goma desgastada", "#55534e", 0.55, 0.0, m("bordes", cantidad=0.1, dureza=0.3))
     polvo(p, 0.45, "#8a8174")
     mugre(p, 0.15, "#5d5548", opacidad=0.7)
     lista.append(("Goma usada", "Plástico", "Neumáticos, mangueras y suelas: goma mate con polvo.", p))
@@ -228,7 +234,7 @@ def materiales():
     p = cp.nueva_pila()
     capa(p, "Piedra", "#8b877e", 0.85, 0.0, var={"color": 0.3, "rugosidad": 0.1, "altura": 0.4, "escala": 25.0,
                                                  "grunge": "poros"})
-    capa(p, "Manchas oscuras", "#5d5a53", 0.9, 0.0, m("ruido", escala=20.0, cantidad=0.3, dureza=0.3),
+    capa(p, "Manchas oscuras", "#5d5a53", 0.9, 0.0, m("ruido", escala=20.0, cantidad=0.3, dureza=0.05),
          opacidad=0.7)
     capa(p, "Musgo", "#4d6b2a", 0.95, 0.0, m("direccion", eje="+Y", cantidad=0.3, dureza=0.5,
                                             ruido_borde=0.7, escala_ruido=5.0), altura=0.6,
@@ -248,9 +254,9 @@ def materiales():
     lista.append(("Hormigón manchado", "Piedra", "Hormigón visto con manchas de humedad y cantos rozados.", p))
 
     p = cp.nueva_pila()
-    capa(p, "Cuero", "#4e2a1c", 0.55, 0.0, var={"color": 0.2, "rugosidad": 0.2, "altura": 0.25, "escala": 15.0,
+    capa(p, "Cuero", "#5e3a26", 0.55, 0.0, var={"color": 0.2, "rugosidad": 0.2, "altura": 0.25, "escala": 15.0,
                                                 "grunge": "grano"})
-    capa(p, "Cuero gastado", "#8c5b3a", 0.7, 0.0, m("bordes", cantidad=0.1, dureza=0.3, ruido_borde=0.5,
+    capa(p, "Cuero gastado", "#9a7a5c", 0.4, 0.0, m("bordes", cantidad=0.12, dureza=0.3, ruido_borde=0.5,
                                                     escala_ruido=2.0))
     mugre(p, 0.15, "#21150e")
     lista.append(("Cuero marrón usado", "Cuero", "Sillones, bolsos y cinturones: cuero aclarado en los roces.", p))
@@ -265,10 +271,10 @@ def materiales():
 
     p = cp.nueva_pila()
     capa(p, "Óxido de fondo", "#5a3826", 0.85, 0.0, var=(0.3, 0.1, 4.0))
-    capa(p, "Esmalte", "#d6d0c3", 0.25, 0.0, m("bordes", cantidad=0.12, dureza=0.85, invertir=True,
+    capa(p, "Esmalte", "#c8c1b2", 0.25, 0.0, m("bordes", cantidad=0.12, dureza=0.85, invertir=True,
                                              ruido_borde=0.7, escala_ruido=40.0, grunge_borde="saltados"),
          altura=0.62, var=(0.04, 0.1, 20.0))
-    saltados(p, 0.06, "#5a3a28", 0.75, 0.2, altura=0.32, oxido_alrededor="#3e2a1e")
+    saltados(p, 0.12, "#5a3a28", 0.75, 0.2, altura=0.32, oxido_alrededor="#6a4028")
     mugre(p, 0.12, "#4a3d2c", opacidad=0.6)
     lista.append(("Esmalte desconchado", "Otros", "Carteles, palanganas y cocinas de esmalte con saltados oxidados.", p))
     return lista

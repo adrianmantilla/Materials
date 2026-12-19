@@ -69,24 +69,58 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal",
-     "altura"
+     "metal"
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.2,
+     "cantidad": 0.12,
      "contraste": 0.0,
-     "dureza": 0.5,
-     "escala": 14.0,
+     "dureza": 0.3,
+     "escala": 80.0,
      "escala_ruido": 4.0,
-     "generador": "ruido",
+     "generador": "textura",
+     "grunge": "chorretones",
      "grunge_borde": "",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
-     "ruido_borde": 0.5
+     "ruido_borde": 0.0
+    },
+    "nombre": "Pátina que escurre",
+    "opacidad": 0.6,
+    "valores": {
+     "altura": 0.5,
+     "color_base": "#5b8f78",
+     "metal": 0.0,
+     "rugosidad": 0.85
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad",
+     "metal",
+     "altura"
+    ],
+    "id": "c4",
+    "mascara": {
+     "cantidad": 0.15,
+     "contraste": 0.0,
+     "dureza": 0.4,
+     "escala_ruido": 40.0,
+     "generador": "huecos",
+     "grunge_borde": "manchas",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "radio": 6.0,
+     "ruido_borde": 0.7,
+     "suavizado": 0.0
     },
     "nombre": "Pátina verde",
     "opacidad": 1.0,
@@ -112,7 +146,7 @@
      "metal",
      "altura"
     ],
-    "id": "c4",
+    "id": "c5",
     "mascara": {
      "cantidad": 0.06,
      "contraste": 0.0,

@@ -18,13 +18,13 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.45,
-     "color_base": "#9b6533",
+     "color_base": "#8a5a32",
      "metal": 0.0,
      "rugosidad": 0.6
     },
     "variacion": {
      "altura": 0.15,
-     "color": 0.3,
+     "color": 0.4,
      "escala": 2.5,
      "grunge": "",
      "rugosidad": 0.2

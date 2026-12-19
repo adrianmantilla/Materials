@@ -43,16 +43,16 @@
      "cantidad": 0.06,
      "contraste": 0.0,
      "dureza": 0.4,
-     "escala_ruido": 30.0,
+     "escala_ruido": 4.0,
      "generador": "bordes",
-     "grunge_borde": "aranazos_finos",
+     "grunge_borde": "",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
      "radio": 2.5,
-     "ruido_borde": 0.6,
+     "ruido_borde": 0.5,
      "suavizado": 0.0
     },
     "nombre": "Roces",
@@ -106,7 +106,7 @@
     ],
     "id": "c4",
     "mascara": {
-     "cantidad": 0.2,
+     "cantidad": 0.28,
      "contraste": 0.0,
      "dureza": 0.3,
      "escala_ruido": 40.0,
@@ -122,7 +122,7 @@
      "suavizado": 0.0
     },
     "nombre": "Mugre en rincones",
-    "opacidad": 0.8,
+    "opacidad": 0.85,
     "valores": {
      "altura": 0.5,
      "color_base": "#3a3328",
@@ -144,6 +144,38 @@
      "rugosidad"
     ],
     "id": "c5",
+    "mascara": {
+     "cantidad": 0.1,
+     "contraste": 0.0,
+     "dureza": 0.3,
+     "escala": 80.0,
+     "escala_ruido": 4.0,
+     "generador": "textura",
+     "grunge": "chorretones",
+     "grunge_borde": "",
+     "invertir": false,
+     "nivel": [
+      0.0,
+      1.0
+     ],
+     "ruido_borde": 0.0
+    },
+    "nombre": "Chorretones",
+    "opacidad": 0.5,
+    "valores": {
+     "altura": 0.5,
+     "color_base": "#5a5040",
+     "metal": 0.0,
+     "rugosidad": 0.8
+    },
+    "visible": true
+   },
+   {
+    "canales": [
+     "color_base",
+     "rugosidad"
+    ],
+    "id": "c6",
     "mascara": {
      "cantidad": 0.25,
      "contraste": 0.0,

@@ -59,7 +59,7 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.62,
-     "color_base": "#d6d0c3",
+     "color_base": "#c8c1b2",
      "metal": 0.0,
      "rugosidad": 0.25
     },
@@ -81,7 +81,7 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.06,
+     "cantidad": 0.12,
      "contraste": 0.0,
      "dureza": 0.85,
      "escala": 40.0,
@@ -121,7 +121,7 @@
     ],
     "id": "c4",
     "mascara": {
-     "ancho": 0.015,
+     "ancho": 0.05,
      "capa": "c3",
      "contraste": 0.0,
      "escala_ruido": 4.0,
@@ -136,10 +136,10 @@
      "ruido_borde": 0.0
     },
     "nombre": "Óxido alrededor de los saltados",
-    "opacidad": 0.8,
+    "opacidad": 0.9,
     "valores": {
      "altura": 0.5,
-     "color_base": "#3e2a1e",
+     "color_base": "#6a4028",
      "metal": 0.0,
      "rugosidad": 0.85
     },

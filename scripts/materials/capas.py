@@ -62,7 +62,7 @@ GENERADORES = {
     # la máscara de otra capa: «dentro» (la misma zona) o «alrededor» (una franja junto a su
     # borde, de «ancho» = fracción de superficie): óxido alrededor de los saltados, mugre
     # junto al borde de la pintura...
-    "capa": {"capa": "", "modo": "alrededor", "ancho": 0.04},
+    "capa": {"capa": "", "modo": "alrededor", "ancho": 0.08},
 }
 MODOS_CAPA = ("dentro", "alrededor")
 EJES = ("+X", "-X", "+Y", "-Y", "+Z", "-Z")

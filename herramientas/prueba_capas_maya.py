@@ -307,7 +307,7 @@ def _relieve(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     pila["capas"][0]["valores"]["altura"] = 0.3
     pila["capas"][1]["valores"]["altura"] = 0.7
     pila["capas"][0]["variacion"] = {"altura": 0.5, "escala": 2.0}
-    pila["capas"][1]["variacion"] = {"altura": 0.15, "escala": 1.5}
+    pila["capas"][1]["variacion"] = {"altura": 0.05, "escala": 4.0}
     cp.nueva_capa(pila, "Saltados", {"color_base": "#8c8f94", "rugosidad": 0.35, "metal": 1.0, "altura": 0.3},
                   mascara=cp.nueva_mascara("textura", grunge="saltados", escala=40.0, cantidad=0.12))
     pila["relieve"] = 1.5
@@ -371,6 +371,8 @@ def _mapas_malla(cmds, cp, cm, f0, bidon, camara, salida):
     for f in mapas:
         e = _extremos_exr(cm, os.path.join(carpeta, f))
         datos.setdefault("extremos_mapas", {})[f] = e
+        if e and f.endswith(".exr"):
+            comprobar(min(e[0]) >= -0.01 and max(e[1]) <= 2.01, "mapa {} en rango ({})".format(f, e))
     inicio = time.time()
     cm.compilar(bidon, pila)
     datos["compilar_mapas_segunda"] = round(time.time() - inicio, 1)
