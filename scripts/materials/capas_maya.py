@@ -213,10 +213,6 @@ def _grunge(red, sufijo, clave, escala_cm, semilla=""):
         cmds.setAttr(imagen + ".colorSpace", "Raw", type="string")
     except RuntimeError:
         pass
-    # un nivel de mipmap más fino: lo fino (saltados, arañazos) no se aguará a distancia y no
-    # se queda bajo el corte de la máscara (el esmalte perdía sus saltados en la miniatura)
-    if _hay(imagen, "aiMipBias"):
-        cmds.setAttr(imagen + ".aiMipBias", -1)
     tri = red.nodo("aiTriplanar", sufijo + "_grunge", asTexture=True)
     cmds.connectAttr(imagen + ".outColor", tri + ".input")
     e = 1.0 / max(escala_cm, 0.01)
@@ -441,8 +437,14 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
         nucleo = max(3, 2 * int(3.0 * sigma_p) + 1)
         # --fillholes trata el color como premultiplicado y lo divide por la alfa: sin --premult
         # el mapa del bidón llegaba a 477 en los bordes de las islas (19-dic)
-        orden = [herramienta, senal, "--ch", "R,G=R,B=R", cobertura, "--ch", "A=R", "--chappend",
-                 "--premult", "--fillholes"]
+        # la cobertura se acota (el filtro de Arnold rebota hasta 1,29) y, antes de difuminar,
+        # se dilata: así un filo fino (aro del bidón) se ensancha en vez de aguarse y no pierde
+        # su desgaste frente a uno ancho (tapa) al calibrar (19-dic)
+        orden = [herramienta, senal, "--ch", "R,G=R,B=R", cobertura, "--ch", "A=R", "--clamp:min=0:max=1",
+                 "--chappend", "--premult", "--fillholes"]
+        dilatar = min(31, 2 * int(sigma) + 1)
+        if dilatar >= 3:
+            orden += ["--dilate", "{0}x{0}".format(dilatar)]
         if pequena < resolucion:
             orden += ["--resize", "{0}x{0}".format(pequena)]
         orden += ["--blur", "{0}x{0}".format(nucleo)]

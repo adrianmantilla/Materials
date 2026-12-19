@@ -406,7 +406,7 @@ def _segun_capa(cmds, cp, cm, f0, bidon, camara, salida):
     comprobar(bool(pintura.get("mascara")), "la pintura tiene máscara ({})".format(pintura["nombre"]))
     antes = f0.render(cmds, camara, salida, "fase4b_sin_segun_capa")
     cp.nueva_capa(pila, "Óxido junto a los saltados", {"color_base": "#6b3a22", "rugosidad": 0.9, "metal": 0.0},
-                  mascara=cp.nueva_mascara("capa", capa=pintura["id"], modo="alrededor", ancho=0.04),
+                  mascara=cp.nueva_mascara("capa", capa=pintura["id"], modo="alrededor"),
                   canales=["color_base", "rugosidad", "metal"])
     cm.compilar(bidon, pila)
     restas = [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiSubtract"]
