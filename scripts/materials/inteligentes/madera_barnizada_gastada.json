@@ -33,9 +33,7 @@
    },
    {
     "canales": [
-     "color_base",
      "rugosidad",
-     "metal",
      "altura"
     ],
     "id": "c2",

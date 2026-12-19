@@ -108,8 +108,7 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal",
-     "altura"
+     "metal"
     ],
     "id": "c4",
     "mascara": {

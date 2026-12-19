@@ -443,11 +443,14 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
         # su desgaste frente a uno ancho (tapa) al calibrar (19-dic)
         orden = [herramienta, senal, "--ch", "R,G=R,B=R", cobertura, "--ch", "A=R", "--clamp:min=0:max=1",
                  "--chappend", "--premult", "--fillholes"]
-        dilatar = min(31, 2 * int(sigma) + 1)
-        if dilatar >= 3:
-            orden += ["--dilate", "{0}x{0}".format(dilatar)]
         if pequena < resolucion:
             orden += ["--resize", "{0}x{0}".format(pequena)]
+        # dilatar tanto como mide el difuminado (en la imagen pequeña: barato); con un tope de
+        # 31 px a resolución completa el pico de los aros bajaba a la mitad y la calibración se
+        # quedaba con la tapa (19-dic)
+        dilatar = min(63, 2 * int(round(2.0 * sigma_p)) + 1)
+        if dilatar >= 3:
+            orden += ["--dilate", "{0}x{0}".format(dilatar)]
         orden += ["--blur", "{0}x{0}".format(nucleo)]
         if pequena < resolucion:
             orden += ["--resize", "{0}x{0}".format(resolucion)]

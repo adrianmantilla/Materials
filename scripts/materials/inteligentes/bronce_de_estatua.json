@@ -35,8 +35,7 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal",
-     "altura"
+     "metal"
     ],
     "id": "c2",
     "mascara": {
@@ -102,8 +101,7 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal",
-     "altura"
+     "metal"
     ],
     "id": "c4",
     "mascara": {
@@ -126,7 +124,7 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.5,
-     "color_base": "#5b8f78",
+     "color_base": "#557563",
      "metal": 0.0,
      "rugosidad": 0.85
     },

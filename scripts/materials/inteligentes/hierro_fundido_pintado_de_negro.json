@@ -76,8 +76,7 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal",
-     "altura"
+     "metal"
     ],
     "id": "c3",
     "mascara": {
@@ -105,7 +104,7 @@
      "rugosidad": 0.85
     },
     "variacion": {
-     "altura": 0.35,
+     "altura": 0.0,
      "color": 0.25,
      "escala": 25.0,
      "grunge": "poros",
