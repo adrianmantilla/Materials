@@ -24,6 +24,7 @@ empaquetar estos canales, ya horneados.
 import copy
 import json
 
+from materials import capas_grunge as cg
 from materials import color as col
 
 FORMATO = 1
@@ -55,6 +56,8 @@ GENERADORES = {
     "direccion": {"eje": "+Y", "cantidad": 0.3, "dureza": 0.7},     # caras que miran a un eje
     "altura": {"desde": 0.0, "hasta": 20.0, "dureza": 0.5},         # cm en espacio del objeto, 1 abajo
     "ruido": {"escala": 10.0, "cantidad": 0.5, "dureza": 0.5},      # manchas (aiNoise), cm
+    # textura de la biblioteca de grunge en triplanar; escala = cm que mide la textura
+    "textura": {"grunge": "aranazos_finos", "escala": 30.0, "cantidad": 0.3, "dureza": 0.7},
 }
 EJES = ("+X", "-X", "+Y", "-Y", "+Z", "-Z")
 # Generadores cuya señal depende de la forma: se calibran (percentiles horneados) para que
@@ -64,9 +67,13 @@ CALIBRABLES = ("bordes", "huecos", "ruido")
 VERSION_SENAL = {"huecos": 2}
 # Variación de una capa: manchas de ruido que aclaran y oscurecen su color y suben y bajan
 # su rugosidad (sin ella, una capa es un valor plano). Solo se guarda si alguna es > 0.
-VARIACION_DEFECTO = {"color": 0.0, "rugosidad": 0.0, "altura": 0.0, "escala": 20.0}
+# Con «grunge» (id de la biblioteca) las manchas son esa textura en vez de ruido: arañazos
+# que suben la rugosidad, poros que hunden la altura...
+VARIACION_DEFECTO = {"color": 0.0, "rugosidad": 0.0, "altura": 0.0, "escala": 20.0, "grunge": ""}
+# grunge_borde: con un id, el ruido de borde usa esa textura (desgaste que entra por los
+# arañazos o los saltados) en vez de manchas de ruido.
 FILTROS_DEFECTO = {"invertir": False, "ruido_borde": 0.0, "escala_ruido": 4.0, "nivel": [0.0, 1.0],
-                   "contraste": 0.0}
+                   "contraste": 0.0, "grunge_borde": ""}
 
 
 class ErrorPila(ValueError):
@@ -145,6 +152,10 @@ def normalizar_mascara(m):
             v = [min(a, b), max(a, b)] if a != b else [0.0, 1.0]
         elif clave == "invertir":
             v = bool(v)
+        elif clave == "grunge":
+            v = v if cg.existe(v) else (cg.ids() or [defecto])[0]
+        elif clave == "grunge_borde":
+            v = v if v and cg.existe(v) else ""
         elif clave in ("radio", "escala", "escala_ruido"):
             v = _acotar(v, 0.01, 10000.0)
         elif clave in ("desde", "hasta"):
@@ -168,10 +179,12 @@ def normalizar_variacion(v):
     """Variación normalizada, o None si no varía nada."""
     if not isinstance(v, dict):
         return None
+    grunge = v.get("grunge") or ""
     salida = {"color": _acotar(v.get("color", 0.0)), "rugosidad": _acotar(v.get("rugosidad", 0.0)),
               "altura": _acotar(v.get("altura", 0.0)),
-              "escala": _acotar(v.get("escala", VARIACION_DEFECTO["escala"]), 0.01, 10000.0)}
-    if salida["color"] <= 0.0 and salida["rugosidad"] <= 0.0 and salida["altura"] <= 0.0:
+              "escala": _acotar(v.get("escala", VARIACION_DEFECTO["escala"]), 0.01, 10000.0),
+              "grunge": grunge if cg.existe(grunge) else ""}
+    if salida["color"] <= 0.0 and salida["rugosidad"] <= 0.0 and salida["altura"] <= 0.0 and not salida["grunge"]:
         return None
     return salida
 
@@ -250,6 +263,10 @@ def huella(pila):
     for c in limpia["capas"]:
         if c.get("mascara"):
             c["mascara"].pop("calibracion", None)
+            if not c["mascara"].get("grunge_borde"):
+                c["mascara"].pop("grunge_borde", None)   # claves nuevas vacías: misma huella
+        if c.get("variacion") and not c["variacion"].get("grunge"):
+            c["variacion"].pop("grunge", None)
     texto = json.dumps(limpia, ensure_ascii=False, sort_keys=True)
     return hashlib.sha1(texto.encode("utf-8")).hexdigest()[:12]
 
@@ -363,6 +380,11 @@ def percentiles(valores):
 
 
 def percentiles_validos(mascara):
+    """Percentiles de la señal: los calibrados del objeto o, para «textura», los de la
+    textura de grunge (se midieron al generarla)."""
+    if (mascara or {}).get("generador") == "textura":
+        p = cg.percentiles(mascara.get("grunge"))
+        return p if _percentiles_ok(p) else None
     cal = (mascara or {}).get("calibracion") or {}
     p = cal.get("p")
     return p if _percentiles_ok(p) else None

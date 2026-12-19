@@ -209,6 +209,27 @@ class PruebaCapas(unittest.TestCase):
         self.assertAlmostEqual(pila["relieve"], 0.6)
         self.assertTrue(cp.tiene_relieve(pila))
 
+        # grunge: variación con textura, borde con textura y máscara «Textura»
+        self.p.combo_var_grunge.setCurrentIndex(self.p.combo_var_grunge.findData("aranazos_finos"))
+        self.compilar_ya()
+        v = self.ultima_pila()["capas"][2]["variacion"]
+        self.assertEqual(v["grunge"], "aranazos_finos")
+        self.assertAlmostEqual(v["escala"], 30.0)
+        self.p.combo_generador.setCurrentIndex(self.p.combo_generador.findData("textura"))
+        self.assertTrue(self.p.filas["grunge"][1].isVisibleTo(self.p))
+        self.assertFalse(self.p.filas["ruido_borde"][1].isVisibleTo(self.p))
+        self.p.combo_grunge.setCurrentIndex(self.p.combo_grunge.findData("salpicaduras"))
+        self.compilar_ya()
+        m = self.ultima_pila()["capas"][2]["mascara"]
+        self.assertEqual((m["generador"], m["grunge"], m["escala"]), ("textura", "salpicaduras", 60.0))
+        self.p.combo_generador.setCurrentIndex(self.p.combo_generador.findData("direccion"))
+        self.p.d_ruido_borde.caja.setValue(0.5)
+        self.assertTrue(self.p.filas["grunge_borde"][1].isVisibleTo(self.p))
+        self.p.combo_grunge_borde.setCurrentIndex(self.p.combo_grunge_borde.findData("saltados"))
+        self.compilar_ya()
+        m = self.ultima_pila()["capas"][2]["mascara"]
+        self.assertEqual((m["grunge_borde"], m["escala_ruido"]), ("saltados", 40.0))
+
         # ocultar con la casilla, subir/bajar y borrar
         self.p.lista.item(0).setCheckState(QtCore.Qt.Unchecked)
         self.compilar_ya()

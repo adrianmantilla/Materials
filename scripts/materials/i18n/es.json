@@ -475,5 +475,14 @@
  "cap_var_altura": "Variación de altura",
  "cap_var_altura_ayuda": "Manchas que suben y bajan la altura de la capa: textura de superficie (piel de naranja, poros, golpes).",
  "cap_relieve": "Relieve:",
- "cap_relieve_ayuda": "Profundidad del relieve que sale de las alturas de las capas (0 = sin relieve). Se ve en el render y en el visor horneado."
+ "cap_relieve_ayuda": "Profundidad del relieve que sale de las alturas de las capas (0 = sin relieve). Se ve en el render y en el visor horneado.",
+ "cap_gen_textura": "Textura (grunge)",
+ "cap_gen_textura_ayuda": "Una textura de la biblioteca (arañazos, salpicaduras, saltados...) proyectada sin UV. La cantidad es la parte de la superficie que cubre.",
+ "cap_grunge": "Textura:",
+ "cap_grunge_ayuda": "Textura de la biblioteca de grunge. Al elegirla se pone su tamaño recomendado.",
+ "cap_grunge_borde": "Forma del borde:",
+ "cap_grunge_borde_ayuda": "Con qué se rompe el borde de la máscara: manchas de ruido o una textura (el desgaste entra siguiendo los arañazos o los saltados).",
+ "cap_grunge_ruido": "Ruido (sin textura)",
+ "cap_var_grunge": "Forma de la variación",
+ "cap_var_grunge_ayuda": "Manchas de ruido o una textura de grunge: con «Arañazos finos» la rugosidad sube en los arañazos y la altura baja (son surcos)."
 }

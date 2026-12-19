@@ -27,6 +27,7 @@ import json
 from maya import cmds
 
 from materials import capas as cp
+from materials import capas_grunge as cg
 
 ATTR_PILA = "materialsCapas"
 ATTR_RED = "materialsCapasRed"
@@ -196,6 +197,50 @@ def quitar(objeto):
 
 # ---------------------------------------------------------------- máscaras
 
+def _hay(nodo, atributo):
+    return cmds.attributeQuery(atributo, node=nodo, exists=True)
+
+
+def _grunge(red, sufijo, clave, escala_cm, semilla=""):
+    """Textura de la biblioteca de grunge proyectada en triplanar (espacio del objeto, sin
+    UV): devuelve el aiTriplanar. ``escala_cm`` = lo que mide la textura una vez. Cada capa
+    (``semilla``) la desplaza a su manera para que dos capas con la misma textura no
+    coincidan, y las celdas giradas del triplanar disimulan la repetición."""
+    imagen = red.nodo("file", sufijo + "_grunge_imagen", asTexture=True, isColorManaged=True)
+    cmds.setAttr(imagen + ".fileTextureName", cg.ruta(clave), type="string")
+    cmds.setAttr(imagen + ".ignoreColorSpaceFileRules", 1)
+    try:
+        cmds.setAttr(imagen + ".colorSpace", "Raw", type="string")
+    except RuntimeError:
+        pass
+    tri = red.nodo("aiTriplanar", sufijo + "_grunge", asTexture=True)
+    cmds.connectAttr(imagen + ".outColor", tri + ".input")
+    e = 1.0 / max(escala_cm, 0.01)
+    cmds.setAttr(tri + ".scale", e, e, e, type="double3")
+    if _hay(tri, "coordSpace"):
+        _enum(tri, "coordSpace", "object")
+    if _hay(tri, "blend"):
+        cmds.setAttr(tri + ".blend", 0.15)
+    k = sum(ord(ch) * (i + 1) for i, ch in enumerate(str(semilla) + clave))
+    if _hay(tri, "offset"):
+        cmds.setAttr(tri + ".offset", (k * 0.137) % 1.0, (k * 0.311) % 1.0, (k * 0.071) % 1.0, type="double3")
+    if _hay(tri, "cell"):
+        cmds.setAttr(tri + ".cell", True)
+        if _hay(tri, "cellRotate"):
+            cmds.setAttr(tri + ".cellRotate", 180.0)
+        if _hay(tri, "cellBlend"):
+            cmds.setAttr(tri + ".cellBlend", 0.1)
+    return tri
+
+
+def _rango_grunge(clave):
+    """(entrada mín., entrada máx.) que lleva la textura a -1..1 con su mediana en 0: lo
+    habitual de la textura no mueve nada y lo que destaca (arañazo, poro) empuja."""
+    p = cg.percentiles(clave) or [0.0] * 50 + [0.5] * 51
+    med, alto = p[50], max(p[99], p[50] + 1.0 / 255.0)
+    return med - (alto - med), alto
+
+
 def _generador(red, capa_id, m):
     """Crea el nodo del generador. Devuelve (atributo float crudo, al_reves).
 
@@ -248,6 +293,8 @@ def _generador(red, capa_id, m):
         escala = 1.0 / max(m["escala"], 0.01)
         cmds.setAttr(n + ".scale", escala, escala, escala, type="double3")
         return n + ".outColorR", None
+    if g == "textura":
+        return _grunge(red, suf, m["grunge"], m["escala"], capa_id) + ".outColorR", None
     raise cp.ErrorPila("generador desconocido: {}".format(g))
 
 
@@ -283,15 +330,23 @@ def _senal(red, capa_id, m):
         cerca = None if cerca is None else -cerca
 
     # ruido de borde: suma ruido a la señal cruda antes del umbral
-    if m.get("ruido_borde", 0.0) > 0.0 and g != "ruido":
-        ruido = red.utilidad("aiNoise", suf + "_ruido_borde")
-        cmds.setAttr(ruido + ".octaves", 2)
-        _enum(ruido, "coordSpace", "object")
-        e = 1.0 / max(m.get("escala_ruido", 4.0), 0.01)
-        cmds.setAttr(ruido + ".scale", e, e, e, type="double3")
+    if m.get("ruido_borde", 0.0) > 0.0 and g not in ("ruido", "textura"):
         f = m["ruido_borde"] * amplitud
         centrado = red.utilidad("aiRange", suf + "_ruido_centrado")
-        cmds.connectAttr(ruido + ".outColor", centrado + ".input")
+        if m.get("grunge_borde"):
+            # el desgaste entra por la textura (arañazos, saltados): solo empuja hacia fuera
+            tri = _grunge(red, suf + "_borde", m["grunge_borde"], m.get("escala_ruido", 4.0), capa_id)
+            cmds.connectAttr(tri + ".outColor", centrado + ".input")
+            a, b = _rango_grunge(m["grunge_borde"])
+            cmds.setAttr(centrado + ".inputMin", a)
+            cmds.setAttr(centrado + ".inputMax", b)
+        else:
+            ruido = red.utilidad("aiNoise", suf + "_ruido_borde")
+            cmds.setAttr(ruido + ".octaves", 2)
+            _enum(ruido, "coordSpace", "object")
+            e = 1.0 / max(m.get("escala_ruido", 4.0), 0.01)
+            cmds.setAttr(ruido + ".scale", e, e, e, type="double3")
+            cmds.connectAttr(ruido + ".outColor", centrado + ".input")
         cmds.setAttr(centrado + ".outputMin", -abs(f))
         cmds.setAttr(centrado + ".outputMax", abs(f))
         termino = centrado + ".outColor"
@@ -539,10 +594,15 @@ def _hueco(nodo, hueco, tipo, nombre, encendido=True):
 
 
 def _ruido_variacion(red, capa, ruidos):
-    """aiNoise de la variación de una capa (uno por capa, compartido por sus canales)."""
+    """Manchas de la variación de una capa (uno por capa, compartido por sus canales):
+    (plug de color, rango de entrada o None). Ruido de Arnold o textura de grunge."""
     if capa["id"] in ruidos:
         return ruidos[capa["id"]]
     v = capa["variacion"]
+    if v.get("grunge"):
+        tri = _grunge(red, capa["id"] + "_variacion", v["grunge"], v["escala"], capa["id"])
+        ruidos[capa["id"]] = (tri + ".outColor", _rango_grunge(v["grunge"]))
+        return ruidos[capa["id"]]
     n = red.utilidad("aiNoise", capa["id"] + "_variacion")
     cmds.setAttr(n + ".octaves", 3)
     _enum(n, "coordSpace", "object")
@@ -551,7 +611,7 @@ def _ruido_variacion(red, capa, ruidos):
     # cada capa con su propio dibujo de manchas
     k = sum(ord(ch) for ch in capa["id"])
     cmds.setAttr(n + ".offset", k * 37.13, k * 11.71, k * 5.37, type="double3")
-    ruidos[capa["id"]] = n + ".outColor"
+    ruidos[capa["id"]] = (n + ".outColor", None)
     return ruidos[capa["id"]]
 
 
@@ -559,10 +619,13 @@ def _entrada_variada(red, capa, canal, valor, ruidos):
     """Plug con el valor de la capa movido por su ruido de variación (acotado a 0..1)."""
     tipo = cp.CANALES[canal][0]
     v = cp.variacion_de(capa, canal)
-    ruido = _ruido_variacion(red, capa, ruidos)
+    ruido, entrada = _ruido_variacion(red, capa, ruidos)
     suf = "{}_{}_variado".format(capa["id"], canal)
     rango = red.utilidad("aiRange", suf + "_rango")
     cmds.connectAttr(ruido, rango + ".input")
+    if entrada:
+        cmds.setAttr(rango + ".inputMin", entrada[0])
+        cmds.setAttr(rango + ".inputMax", entrada[1])
     acot = red.utilidad("aiClamp", suf)
     _enum(acot, "mode", "scalar")
     cmds.setAttr(acot + ".min", 0.0)
@@ -576,9 +639,10 @@ def _entrada_variada(red, capa, canal, valor, ruidos):
         cmds.connectAttr(rango + ".outColor", mult + ".input2")
         cmds.connectAttr(mult + ".outColor", acot + ".input")
         return acot + ".outColor"
-    # flotante: valor ± v/2
-    cmds.setAttr(rango + ".outputMin", valor - 0.5 * v)
-    cmds.setAttr(rango + ".outputMax", valor + 0.5 * v)
+    # flotante: valor ± v/2 (con grunge la altura baja donde destaca: arañazos y poros son hoyos)
+    hundir = bool(entrada) and canal == "altura"
+    cmds.setAttr(rango + ".outputMin", valor + 0.5 * v if hundir else valor - 0.5 * v)
+    cmds.setAttr(rango + ".outputMax", valor - 0.5 * v if hundir else valor + 0.5 * v)
     cmds.connectAttr(rango + ".outColor", acot + ".input")
     return acot + ".outColorR"
 

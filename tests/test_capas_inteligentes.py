@@ -30,7 +30,7 @@ class PruebasVariacion(unittest.TestCase):
         p = pila_bidon()
         p["capas"][0]["variacion"] = {"color": 3, "rugosidad": -1, "escala": 0}
         v = cp.normalizar(p)["capas"][0]["variacion"]
-        self.assertEqual(v, {"color": 1.0, "rugosidad": 0.0, "altura": 0.0, "escala": 0.01})
+        self.assertEqual(v, {"color": 1.0, "rugosidad": 0.0, "altura": 0.0, "escala": 0.01, "grunge": ""})
         c = cp.normalizar(p)["capas"][0]
         self.assertEqual(cp.variacion_de(c, "color_base"), 1.0)
         self.assertEqual(cp.variacion_de(c, "metal"), 0.0)

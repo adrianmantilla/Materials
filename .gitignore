@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# conversiones .tx que hace MtoA de las texturas incluidas
+scripts/materials/grunge/*.tx

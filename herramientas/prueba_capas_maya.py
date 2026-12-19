@@ -268,6 +268,9 @@ def _pruebas(cmds, salida):
     print("\n10. Relieve por capa (fase 4b)")
     _relieve(cmds, cp, cm, f0, bidon, camara, salida, [otro, esfera])
 
+    print("\n11. Biblioteca de grunge (fase 4b)")
+    _grunge(cmds, cp, cm, f0, bidon, camara, salida, [otro, esfera])
+
     cmds.file(rename=os.path.join(salida, "capas_fase1.ma"))
     cmds.file(save=True, type="mayaAscii")
 
@@ -320,6 +323,58 @@ def _relieve(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
     comprobar(cm._conectado(vivo + "." + normal) is None, "y la normal del material queda libre")
     info = cm.hornear(bidon, 512, carpeta=carpeta)
     comprobar(cm._conectado(info["material"] + "." + normal) is None, "rehornear sin relieve quita el bump2d")
+
+
+def _grunge(cmds, cp, cm, f0, bidon, camara, salida, ocultar):
+    from materials import capas_grunge as cg
+    for n in ocultar:
+        if cmds.objExists(n):
+            cmds.setAttr(n + ".visibility", False)
+    pila = cm.leer_pila(bidon)
+    pila["relieve"] = 0.4
+    antes = f0.render(cmds, camara, salida, "fase4b_sin_grunge")
+    # acero con arañazos en la rugosidad y surcos en la altura; la pintura se rompe por los
+    # saltados; salpicaduras encima
+    pila["capas"][0]["variacion"] = {"rugosidad": 0.5, "altura": 0.4, "escala": 30.0, "grunge": "aranazos_finos"}
+    m = pila["capas"][1].get("mascara")
+    if m:
+        m["ruido_borde"] = 0.8
+        m["grunge_borde"] = "saltados"
+        m["escala_ruido"] = 40.0
+    cp.nueva_capa(pila, "Salpicaduras", {"color_base": "#d8d2c0", "rugosidad": 0.7, "metal": 0.0, "altura": 0.6},
+                  mascara=cp.nueva_mascara("textura", grunge="salpicaduras", escala=60.0, cantidad=0.06))
+    inicio = time.time()
+    cm.compilar(bidon, pila)
+    datos["tiempo_compilar_grunge"] = round(time.time() - inicio, 1)
+    tris = [n for n in cm.red_de(bidon) if cmds.nodeType(n) == "aiTriplanar"]
+    comprobar(len(tris) == 3, "tres texturas de grunge en triplanar ({})".format(len(tris)))
+    archivos = [cmds.getAttr(n + ".fileTextureName") for n in cm.red_de(bidon) if cmds.nodeType(n) == "file"]
+    comprobar(archivos and all(os.path.exists(a) for a in archivos), "las texturas existen: {}".format(archivos))
+    if tris:
+        datos["triplanar_atributos"] = [a for a in ("cell", "cellRotate", "cellBlend", "offset", "blend", "coordSpace")
+                                       if cmds.attributeQuery(a, node=tris[0], exists=True)]
+    con = f0.render(cmds, camara, salida, "fase4b_con_grunge")
+    # primer plano (focal ×3) para ver el detalle
+    forma = (cmds.listRelatives(camara, shapes=True) or [camara])[0]
+    focal = cmds.getAttr(forma + ".focalLength")
+    cmds.setAttr(forma + ".focalLength", focal * 3.0)
+    f0.render(cmds, camara, salida, "fase4b_grunge_cerca")
+    cmds.setAttr(forma + ".focalLength", focal)
+    if antes and con:
+        d = f0.diferencia_media(antes, con)
+        datos["diferencia_grunge"] = round(d, 2)
+        comprobar(d > 0.3, "el grunge se ve en el render ({:.2f})".format(d))
+    carpeta = os.path.join(salida, "horneado_grunge")
+    inicio = time.time()
+    info = cm.hornear(bidon, 1024, carpeta=carpeta)
+    datos["tiempo_hornear_grunge_1k"] = round(time.time() - inicio, 1)
+    ext = _extremos_exr(cm, os.path.join(carpeta, "color_base_{:03d}.exr".format(info["version"])))
+    comprobar(ext is not None, "el horneado con grunge sale ({})".format(ext))
+    # una miniatura con grunge
+    ruta = os.path.join(salida, "fase4b_miniatura_grunge.png")
+    cm.miniatura(pila, ruta)
+    comprobar(os.path.exists(ruta), "miniatura con grunge")
+    print("   biblioteca: {}".format(", ".join(cg.ids())))
 
 
 def _horneado(cmds, cp, cm, f0, bidon, camara, salida, ocultar):

@@ -12,6 +12,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(RAIZ, "scripts"))
 
 from materials import capas as cp  # noqa: E402
+from materials import capas_grunge as cg  # noqa: E402
 
 
 def bidon():
@@ -285,3 +286,48 @@ class PruebasRelieve(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PruebasGrunge(unittest.TestCase):
+    def test_biblioteca_completa(self):
+        ids = cg.ids()
+        self.assertGreaterEqual(len(ids), 10)
+        for clave in ids:
+            self.assertTrue(os.path.exists(cg.ruta(clave)), clave)
+            p = cg.percentiles(clave)
+            self.assertEqual(len(p), 101)
+            self.assertTrue(all(a <= b for a, b in zip(p, p[1:])), clave)
+            self.assertGreater(cg.cm(clave), 0)
+
+    def test_mascara_textura_usa_percentiles_de_la_textura(self):
+        m = cp.nueva_mascara("textura", grunge="saltados", cantidad=0.1)
+        self.assertEqual(m["grunge"], "saltados")
+        self.assertEqual(cp.percentiles_validos(m), cg.percentiles("saltados"))
+        self.assertNotIn("textura", cp.CALIBRABLES)
+        lo, hi = cp.umbrales_calibrados(m["cantidad"], m["dureza"], cp.percentiles_validos(m))
+        self.assertLess(lo, hi)
+
+    def test_grunge_desconocido(self):
+        m = cp.nueva_mascara("textura", grunge="no_existe")
+        self.assertIn(m["grunge"], cg.ids())
+        m = cp.nueva_mascara("bordes", grunge_borde="no_existe")
+        self.assertEqual(m["grunge_borde"], "")
+        m = cp.nueva_mascara("bordes", grunge_borde="aranazos_finos")
+        self.assertEqual(m["grunge_borde"], "aranazos_finos")
+
+    def test_variacion_con_grunge(self):
+        v = cp.normalizar_variacion({"rugosidad": 0.3, "grunge": "aranazos_finos"})
+        self.assertEqual(v["grunge"], "aranazos_finos")
+        self.assertEqual(cp.normalizar_variacion({"grunge": "nada"}), None)
+        self.assertIsNotNone(cp.normalizar_variacion({"grunge": "poros"}))
+
+    def test_huella_no_cambia_con_claves_vacias(self):
+        p = bidon()
+        antes = cp.huella(p)
+        n = cp.normalizar(p)
+        for c in n["capas"]:
+            if c.get("mascara"):
+                c["mascara"].pop("grunge_borde")
+        self.assertEqual(cp.huella(n), antes)
+        n["capas"][1]["mascara"]["grunge_borde"] = "saltados"
+        self.assertNotEqual(cp.huella(n), antes)

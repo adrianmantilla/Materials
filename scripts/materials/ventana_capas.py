@@ -13,6 +13,7 @@ import copy
 import time
 
 from materials import capas as cp
+from materials import capas_grunge as cg
 from materials import capas_inteligentes as ci
 from materials import estilo
 from materials.i18n import t
@@ -21,7 +22,7 @@ from materials.ventana import BotonColor, Deslizador
 
 Qt = QtCore.Qt
 ID = Qt.UserRole
-GENERADORES = ("", "bordes", "huecos", "direccion", "altura", "ruido")
+GENERADORES = ("", "bordes", "huecos", "direccion", "altura", "ruido", "textura")
 # Qué controles enseña cada generador además de cantidad y dureza
 CONTROLES = {
     "bordes": ("radio",),
@@ -29,6 +30,7 @@ CONTROLES = {
     "direccion": ("eje",),
     "altura": ("desde", "hasta"),
     "ruido": ("escala",),
+    "textura": ("grunge", "escala"),
 }
 TAM_MINIATURA = 88
 ESPERA_MS = 150
@@ -242,6 +244,11 @@ class PestanaCapas(QtWidgets.QWidget):
         self.d_var_altura.setToolTip(t("cap_var_altura_ayuda"))
         self.d_var_altura.cambiado.connect(lambda v: self._cambiar_variacion("altura", v))
         f.addRow(t("cap_var_altura"), self.d_var_altura)
+        self.combo_var_grunge = self._combo_grunge(t("cap_grunge_ruido"))
+        self.combo_var_grunge.setToolTip(t("cap_var_grunge_ayuda"))
+        self.combo_var_grunge.currentIndexChanged.connect(
+            lambda _: self._cambiar_variacion("grunge", self.combo_var_grunge.currentData()))
+        f.addRow(t("cap_var_grunge"), self.combo_var_grunge)
         self.caja_var_escala = self._caja(0.1, 1000.0, 1, " cm", lambda v: self._cambiar_variacion("escala", v))
         self.caja_var_escala.setToolTip(t("cap_var_escala_ayuda"))
         f.addRow(t("cap_var_escala"), self.caja_var_escala)
@@ -280,6 +287,10 @@ class PestanaCapas(QtWidgets.QWidget):
         self.caja_radio = self._caja(0.1, 200.0, 1, " cm", lambda v: self._cambiar_mascara("radio", v))
         self.caja_radio.setToolTip(t("cap_radio_ayuda"))
         fila_form("radio", self.caja_radio)
+        self.combo_grunge = self._combo_grunge()
+        self.combo_grunge.setToolTip(t("cap_grunge_ayuda"))
+        self.combo_grunge.currentIndexChanged.connect(lambda _: self._cambiar_grunge("grunge", "escala"))
+        fila_form("grunge", self.combo_grunge)
         self.caja_escala = self._caja(0.1, 1000.0, 1, " cm", lambda v: self._cambiar_mascara("escala", v))
         fila_form("escala", self.caja_escala)
         self.combo_eje = QtWidgets.QComboBox()
@@ -299,6 +310,11 @@ class PestanaCapas(QtWidgets.QWidget):
         self.d_ruido_borde.setToolTip(t("cap_ruido_borde_ayuda"))
         self.d_ruido_borde.cambiado.connect(lambda v: self._cambiar_mascara("ruido_borde", v))
         fila_form("ruido_borde", self.d_ruido_borde)
+        self.combo_grunge_borde = self._combo_grunge(t("cap_grunge_ruido"))
+        self.combo_grunge_borde.setToolTip(t("cap_grunge_borde_ayuda"))
+        self.combo_grunge_borde.currentIndexChanged.connect(
+            lambda _: self._cambiar_grunge("grunge_borde", "escala_ruido"))
+        fila_form("grunge_borde", self.combo_grunge_borde)
         self.caja_escala_ruido = self._caja(0.1, 500.0, 1, " cm",
                                             lambda v: self._cambiar_mascara("escala_ruido", v))
         fila_form("escala_ruido", self.caja_escala_ruido)
@@ -311,6 +327,18 @@ class PestanaCapas(QtWidgets.QWidget):
         desplazable.setWidget(interior)
         exterior.addWidget(desplazable)
         self.interior = interior
+
+    def _combo_grunge(self, sin=None):
+        """Desplegable con la biblioteca de grunge (y «sin» = usar ruido, si se da)."""
+        combo = QtWidgets.QComboBox()
+        if sin:
+            combo.addItem(sin, "")
+        for textura in cg.catalogo():
+            combo.addItem(textura["nombre"], textura["id"])
+        return combo
+
+    def _poner_combo(self, combo, valor):
+        combo.setCurrentIndex(max(0, combo.findData(valor or "")))
 
     def _caja(self, minimo, maximo, decimales, sufijo, al_cambiar):
         caja = QtWidgets.QDoubleSpinBox()
@@ -527,6 +555,7 @@ class PestanaCapas(QtWidgets.QWidget):
         self.d_var_rugosidad.poner(v["rugosidad"])
         self.d_var_altura.poner(v.get("altura", 0.0))
         self.caja_var_escala.setValue(v["escala"])
+        self._poner_combo(self.combo_var_grunge, v.get("grunge"))
         m = c.get("mascara")
         g = m["generador"] if m else ""
         self.combo_generador.setCurrentIndex(max(0, self.combo_generador.findData(g)))
@@ -542,6 +571,8 @@ class PestanaCapas(QtWidgets.QWidget):
             self.d_ruido_borde.poner(m.get("ruido_borde", 0.0))
             self.caja_escala_ruido.setValue(m.get("escala_ruido", 4.0))
             self.d_contraste.poner(m.get("contraste", 0.0))
+            self._poner_combo(self.combo_grunge, m.get("grunge"))
+            self._poner_combo(self.combo_grunge_borde, m.get("grunge_borde"))
         self._visibilidad(g)
         self._actualizar_aviso()
         self._cargando = False
@@ -562,12 +593,12 @@ class PestanaCapas(QtWidgets.QWidget):
         for clave, (etiqueta, widget) in self.filas.items():
             if clave in ("cantidad", "dureza"):
                 ver = bool(generador) and generador != "altura" or (clave == "dureza" and generador == "altura")
-            elif clave in ("radio", "escala", "eje", "desde", "hasta"):
+            elif clave in ("radio", "escala", "eje", "desde", "hasta", "grunge"):
                 ver = clave in propios
-            elif clave == "escala_ruido":
-                ver = bool(generador) and generador != "ruido" and self.d_ruido_borde.valor() > 0
+            elif clave in ("escala_ruido", "grunge_borde"):
+                ver = bool(generador) and generador not in ("ruido", "textura") and self.d_ruido_borde.valor() > 0
             elif clave == "ruido_borde":
-                ver = bool(generador) and generador != "ruido"
+                ver = bool(generador) and generador not in ("ruido", "textura")
             else:
                 ver = bool(generador)
             etiqueta.setVisible(ver)
@@ -608,6 +639,11 @@ class PestanaCapas(QtWidgets.QWidget):
             return
         v = dict(c.get("variacion") or cp.VARIACION_DEFECTO)
         v[clave] = valor
+        if clave == "grunge" and valor:
+            v["escala"] = cg.cm(valor)
+            self._cargando = True
+            self.caja_var_escala.setValue(v["escala"])
+            self._cargando = False
         v = cp.normalizar_variacion(v)
         if v:
             c["variacion"] = v
@@ -638,6 +674,25 @@ class PestanaCapas(QtWidgets.QWidget):
             self._visibilidad(c["mascara"]["generador"])
         self._tocar()
 
+    def _cambiar_grunge(self, clave, clave_escala):
+        """Elegir una textura de grunge pone también su tamaño recomendado."""
+        c = self.capa_actual()
+        if self._cargando or c is None or not c.get("mascara"):
+            return
+        combo = self.combo_grunge if clave == "grunge" else self.combo_grunge_borde
+        valor = combo.currentData() or ""
+        if c["mascara"].get(clave, "") == valor:
+            return
+        c["mascara"][clave] = valor
+        if valor:
+            c["mascara"][clave_escala] = cg.cm(valor)
+        c["mascara"] = cp.normalizar_mascara(c["mascara"])
+        self._cargando = True
+        (self.caja_escala if clave_escala == "escala" else self.caja_escala_ruido).setValue(
+            c["mascara"][clave_escala])
+        self._cargando = False
+        self._tocar()
+
     def _al_cambiar_generador(self, _indice):
         c = self.capa_actual()
         if self._cargando or c is None:
@@ -649,7 +704,7 @@ class PestanaCapas(QtWidgets.QWidget):
         else:
             # se conservan cantidad, dureza y filtros al cambiar de generador
             conservar = {k: anterior[k] for k in ("cantidad", "dureza", "invertir", "ruido_borde", "escala_ruido",
-                                                    "contraste") if k in anterior}
+                                                    "contraste", "grunge_borde") if k in anterior}
             c["mascara"] = cp.nueva_mascara(g, **conservar)
         self._poner_controles()
         self._tocar()
