@@ -321,6 +321,7 @@ def _generador(red, capa_id, m):
 
 GENERADORES_MAPA = ("bordes", "huecos")
 RESOLUCION_MAPA = 1024
+VERSION_MAPA = 2   # 2: malla sola, huecos sin dilatar (20-dic)
 # con aa 2 (4 muestras por texel) y estas, el bidón tardaba ~6 min con 48 de AO y aa 3 (19-dic)
 MUESTRAS_MAPA = {"aiAmbientOcclusion": 16, "aiCurvature": 8}
 
@@ -367,6 +368,36 @@ def _hornear_crudo(t, plug, resolucion, carpeta, nombre, muestras=2):
         shutil.rmtree(temporal, ignore_errors=True)
 
 
+def _ocultar_resto(t):
+    """Oculta las demás geometrías visibles (para hornear un mapa de la malla sola).
+    Devuelve las que ha ocultado, para :func:`_mostrar`."""
+    t = (cmds.ls(t, long=True) or [t])[0]
+    propias = set(cmds.listRelatives(t, allDescendents=True, fullPath=True) or []) | {t}
+    ocultos = []
+    for forma in cmds.ls(type=("mesh", "nurbsSurface", "subdiv"), long=True, noIntermediate=True) or []:
+        if forma in propias:
+            continue
+        padre = (cmds.listRelatives(forma, parent=True, fullPath=True) or [None])[0]
+        if not padre or padre in ocultos or t.startswith(padre + "|"):
+            continue   # (un padre del objeto no se oculta: se llevaría el objeto)
+        try:
+            if cmds.getAttr(padre + ".visibility") and not cmds.getAttr(padre + ".visibility", lock=True) \
+                    and not cmds.listConnections(padre + ".visibility", source=True, destination=False):
+                cmds.setAttr(padre + ".visibility", 0)
+                ocultos.append(padre)
+        except Exception:
+            pass
+    return ocultos
+
+
+def _mostrar(ocultos):
+    for n in ocultos:
+        try:
+            cmds.setAttr(n + ".visibility", 1)
+        except Exception:
+            pass
+
+
 def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
     """Ruta del mapa de malla (EXR) de la máscara ``m``: lo hornea si no existe."""
     import hashlib
@@ -377,7 +408,8 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
     t = _transform(objeto)
     base = dict(m)
     base["suavizado"] = 0.0
-    clave = "{}|{:.3f}|{}".format(clave_calibracion(t, base), float(m.get("suavizado", 0.0)), resolucion)
+    clave = "{}|{:.3f}|{}|{}".format(clave_calibracion(t, base), float(m.get("suavizado", 0.0)), resolucion,
+                                     VERSION_MAPA)
     huella = hashlib.sha1(clave.encode("utf-8")).hexdigest()[:10]
     carpeta = os.path.join(carpeta_horneado(t), "mapas")
     ruta = os.path.join(carpeta, "{}_{}.exr".format(m["generador"], huella))
@@ -403,6 +435,9 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
         formas = cmds.listRelatives(t, shapes=True, noIntermediate=True, fullPath=True) or []
         if formas and not cmds.listConnections(formas[0], type="shadingEngine"):
             cmds.sets(t, edit=True, forceElement="initialShadingGroup")
+        # el mapa es de la malla sola (como los de Painter): con el suelo de la escena, la tapa
+        # de abajo del bidón daba 0,22 de bordes y huecos y 0,3 de cobertura en toda la cara (20-dic)
+        ocultos = _ocultar_resto(t)
         origen, _ = _generador(red, "mapa", base)
         for n in red.nodos:
             if cmds.nodeType(n) in MUESTRAS_MAPA and _hay(n, "samples"):
@@ -443,17 +478,22 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
         # su desgaste frente a uno ancho (tapa) al calibrar (19-dic)
         orden = [herramienta, senal, "--ch", "R,G=R,B=R", cobertura, "--ch", "A=R", "--clamp:min=0:max=1",
                  "--chappend", "--premult", "--fillholes"]
-        if pequena < resolucion:
+        # solo los filos (bordes) se dilatan: dilatar los huecos extendía la ranura junto a cada
+        # aro sobre el filo de al lado y el óxido tapaba el acero del aro (20-dic)
+        ensanchar = m["generador"] == "bordes"
+        if pequena < resolucion and ensanchar:
             # reducir promedia: un filo de 1-2 px (aro del bidón) bajaba a la mitad antes de la
             # dilatación y no llegaba al umbral; se ensancha antes a resolución completa (20-dic)
-            orden += ["--dilate", "{0}x{0}".format(2 * reduccion + 1), "--resize", "{0}x{0}".format(pequena)]
+            orden += ["--dilate", "{0}x{0}".format(2 * reduccion + 1)]
+        if pequena < resolucion:
+            orden += ["--resize", "{0}x{0}".format(pequena)]
         # dilatar tanto como mide el difuminado (en la imagen pequeña: barato); con un tope de
         # 31 px a resolución completa el pico de los aros bajaba a la mitad y la calibración se
         # quedaba con la tapa (19-dic)
         # 1,5 sigma: el pico de un filo fino sigue en ~87 % tras el difuminado; con 2 sigma la
         # franja de 4 cm bajaba un cuarto de la pared del bidón (20-dic)
         dilatar = min(63, 2 * int(round(1.5 * sigma_p)) + 1)
-        if dilatar >= 3:
+        if dilatar >= 3 and ensanchar:
             orden += ["--dilate", "{0}x{0}".format(dilatar)]
         orden += ["--blur", "{0}x{0}".format(nucleo)]
         if pequena < resolucion:
@@ -475,6 +515,7 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
             os.path.basename(ruta), resolucion, sigma))
         return ruta
     finally:
+        _mostrar(locals().get("ocultos") or [])
         if red.nodos:
             cmds.delete([n for n in red.nodos if cmds.objExists(n)])
         shutil.rmtree(trabajo, ignore_errors=True)

@@ -40,10 +40,10 @@
     ],
     "id": "c2",
     "mascara": {
-     "cantidad": 0.5,
+     "cantidad": 0.45,
      "contraste": 0.0,
      "dureza": 0.2,
-     "escala": 10.0,
+     "escala": 4.0,
      "escala_ruido": 4.0,
      "generador": "ruido",
      "grunge_borde": "",
@@ -55,7 +55,7 @@
      "ruido_borde": 0.0
     },
     "nombre": "Cobre oscurecido",
-    "opacidad": 0.85,
+    "opacidad": 0.6,
     "valores": {
      "altura": 0.5,
      "color_base": "#5a3220",
@@ -112,9 +112,9 @@
     ],
     "id": "c4",
     "mascara": {
-     "cantidad": 0.2,
+     "cantidad": 0.15,
      "contraste": 0.0,
-     "dureza": 0.5,
+     "dureza": 0.8,
      "escala_ruido": 40.0,
      "generador": "huecos",
      "grunge_borde": "manchas",
@@ -124,7 +124,7 @@
       1.0
      ],
      "radio": 6.0,
-     "ruido_borde": 0.8,
+     "ruido_borde": 0.5,
      "suavizado": 0.0
     },
     "nombre": "Pátina",

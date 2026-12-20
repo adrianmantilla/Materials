@@ -263,7 +263,11 @@ def main():
     # --- fase 3: hornear para el visor ---
     log("\n2b. Hornear para el visor")
 
-    def foto_visor(nombre):
+    def rojo_medio(ruta):
+        rgb = f0.pixeles_png(ruta)[0]
+        return (sum(q[0] for q in rgb) - sum(q[1] for q in rgb)) / float(max(1, len(rgb)))
+
+    def foto_visor(nombre, roja=False):
         try:
             paneles = cmds.getPanel(visiblePanels=True) or []
             panel = next((x for x in paneles if cmds.getPanel(typeOf=x) == "modelPanel"), None)
@@ -272,12 +276,28 @@ def main():
                 cmds.modelEditor(panel, edit=True, displayAppearance="smoothShaded", displayTextures=True,
                                  displayLights="default", grid=False)
             ruta = os.path.join(SALIDA, nombre + ".png")
-            cmds.playblast(completeFilename=ruta, format="image", compression="png", frame=[1], viewer=False,
-                           showOrnaments=False, percent=100, widthHeight=(480, 480), forceOverwrite=True,
-                           offScreen=True)
+            # VP2 carga las texturas nuevas en segundo plano: a veces el playblast salía gris
+            # (20-dic). Se espera y, si hace falta, se recargan y se repite
+            for intento in range(3):
+                if intento:
+                    try:
+                        cmds.ogs(reloadTextures=True)
+                    except Exception:
+                        pass
+                for _ in range(3):
+                    eventos()
+                    cmds.refresh(force=True)
+                cmds.playblast(completeFilename=ruta, format="image", compression="png", frame=[1], viewer=False,
+                               showOrnaments=False, percent=100, widthHeight=(480, 480), forceOverwrite=True,
+                               offScreen=True)
+                if not roja or not os.path.exists(ruta) or rojo_medio(ruta) > 8.0:
+                    break
             # con la pantalla del Mac en reposo el playblast sale vacío (todo a 0, ~1 KB)
             comprobar(os.path.exists(ruta) and f0.desviacion(ruta)[1] > 2.0,
                       "captura del visor {} no vacía (¿pantalla en reposo? usa caffeinate)".format(nombre))
+            if roja:
+                comprobar(rojo_medio(ruta) > 8.0, "el visor horneado enseña la pintura roja (rojo − verde = {:.1f})"
+                          .format(rojo_medio(ruta)))
             return ruta
         except Exception as error:
             log("  (sin foto del visor {}: {})".format(nombre, error))
@@ -294,7 +314,7 @@ def main():
     archivos = (info or {}).get("archivos", {})
     comprobar(all(a.startswith("sourceimages/capas/bidon/") for a in archivos.values()),
               "texturas en sourceimages/capas/bidon del proyecto ({})".format(archivos))
-    foto_visor("fase3_visor_horneado")
+    foto_visor("fase3_visor_horneado", roja=True)
     captura_pestana("fase3_pestana_horneado")
     # el relieve de arriba también llega al visor (bump2d del horneado); luego se aplana
     horneado = cm.horneado_de(bidon)["material"]

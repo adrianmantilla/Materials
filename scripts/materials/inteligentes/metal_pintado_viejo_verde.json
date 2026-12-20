@@ -81,7 +81,7 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.06,
+     "cantidad": 0.11,
      "contraste": 0.0,
      "dureza": 0.95,
      "escala": 40.0,
@@ -122,7 +122,7 @@
     ],
     "id": "c4",
     "mascara": {
-     "ancho": 0.03,
+     "ancho": 0.044000000000000004,
      "capa": "c3",
      "contraste": 0.0,
      "escala_ruido": 4.0,
