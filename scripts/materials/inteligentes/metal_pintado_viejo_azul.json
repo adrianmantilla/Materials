@@ -81,10 +81,10 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.11,
+     "cantidad": 0.07,
      "contraste": 0.0,
      "dureza": 0.95,
-     "escala": 40.0,
+     "escala": 75.0,
      "escala_ruido": 4.0,
      "generador": "textura",
      "grunge": "saltados",
@@ -122,7 +122,7 @@
     ],
     "id": "c4",
     "mascara": {
-     "ancho": 0.044000000000000004,
+     "ancho": 0.028000000000000004,
      "capa": "c3",
      "contraste": 0.0,
      "escala_ruido": 4.0,
@@ -140,9 +140,9 @@
     "opacidad": 1.0,
     "valores": {
      "altura": 0.25,
-     "color_base": "#8c8c8a",
+     "color_base": "#a3a3a1",
      "metal": 1.0,
-     "rugosidad": 0.38
+     "rugosidad": 0.3
     },
     "variacion": {
      "altura": 0.15,

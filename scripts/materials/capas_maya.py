@@ -321,7 +321,7 @@ def _generador(red, capa_id, m):
 
 GENERADORES_MAPA = ("bordes", "huecos")
 RESOLUCION_MAPA = 1024
-VERSION_MAPA = 2   # 2: malla sola, huecos sin dilatar (20-dic)
+VERSION_MAPA = 2   # 2: malla sola, huecos sin dilatar (20-dic); también en la cobertura
 # con aa 2 (4 muestras por texel) y estas, el bidón tardaba ~6 min con 48 de AO y aa 3 (19-dic)
 MUESTRAS_MAPA = {"aiAmbientOcclusion": 16, "aiCurvature": 8}
 
@@ -446,7 +446,8 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
         cmds.setAttr(uno + ".input", 1, 1, 1, type="double3")
         senal = _hornear_crudo(t, origen, resolucion, trabajo, "senal")
         # la cobertura de las UV es la misma para todas las máscaras del objeto: se guarda
-        malla = hashlib.sha1("{}|{}".format(clave_calibracion(t, {"generador": "cobertura"}), resolucion)
+        malla = hashlib.sha1("{}|{}|{}".format(clave_calibracion(t, {"generador": "cobertura"}), resolucion,
+                                               VERSION_MAPA)
                              .encode("utf-8")).hexdigest()[:10]
         cobertura = os.path.join(carpeta, "cobertura_{}.exr".format(malla))
         if not os.path.exists(cobertura):
@@ -757,10 +758,12 @@ def calibrar(objeto, m, resolucion=256):
         formas = cmds.listRelatives(t, shapes=True, noIntermediate=True, fullPath=True) or []
         if formas and not cmds.listConnections(formas[0], type="shadingEngine"):
             cmds.sets(t, edit=True, forceElement="initialShadingGroup")
-        # con suavizado se calibra la señal SIN suavizar y el corte se aplica al mapa: dilatar
-        # conserva los picos, pero agranda la banda de la tapa y, calibrando el mapa, el corte
-        # subía por encima de los aros del bidón y se quedaban sin desgaste (19-dic)
-        origen, al_reves = _generador(red, "calibrar", dict(m, suavizado=0.0))
+        # con suavizado se calibra el mapa que de verdad se usa: así «cantidad» sigue siendo la
+        # fracción cubierta. Calibrando la señal sin suavizar (19-dic) el corte quedaba muy bajo
+        # (p50 = 0): el difuminado de las ranuras cubría los aros de óxido y a 4 cm se pelaba
+        # media pared (r6, 20-dic). Los aros conservan su pico porque el mapa de bordes se
+        # dilata a resolución completa antes de reducir.
+        origen, al_reves = _generador(red, "calibrar", m)
         # cobertura: qué píxeles caen en las UV (constante 1 frente al fondo 0)
         uno = cmds.shadingNode("aiRange", asUtility=True, name="CP_calibrar_uno")
         red.nodos.append(uno)

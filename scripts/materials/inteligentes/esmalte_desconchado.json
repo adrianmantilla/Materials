@@ -81,10 +81,10 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.1,
+     "cantidad": 0.06,
      "contraste": 0.0,
      "dureza": 0.95,
-     "escala": 40.0,
+     "escala": 70.0,
      "escala_ruido": 4.0,
      "generador": "textura",
      "grunge": "saltados",

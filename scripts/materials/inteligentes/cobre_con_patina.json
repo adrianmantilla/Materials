@@ -68,67 +68,27 @@
     "canales": [
      "color_base",
      "rugosidad",
-     "metal",
-     "altura"
+     "metal"
     ],
     "id": "c3",
     "mascara": {
      "cantidad": 0.08,
      "contraste": 0.0,
-     "dureza": 0.5,
-     "escala": 6.0,
-     "escala_ruido": 4.0,
-     "generador": "ruido",
-     "grunge_borde": "",
-     "invertir": false,
-     "nivel": [
-      0.0,
-      1.0
-     ],
-     "ruido_borde": 0.5
-    },
-    "nombre": "Pátina en manchas",
-    "opacidad": 0.45,
-    "valores": {
-     "altura": 0.5,
-     "color_base": "#7d8f80",
-     "metal": 0.0,
-     "rugosidad": 0.85
-    },
-    "variacion": {
-     "altura": 0.0,
-     "color": 0.25,
-     "escala": 3.0,
-     "grunge": "",
-     "rugosidad": 0.1
-    },
-    "visible": true
-   },
-   {
-    "canales": [
-     "color_base",
-     "rugosidad",
-     "metal"
-    ],
-    "id": "c4",
-    "mascara": {
-     "cantidad": 0.15,
-     "contraste": 0.0,
-     "dureza": 0.8,
-     "escala_ruido": 40.0,
+     "dureza": 0.7,
+     "escala_ruido": 15.0,
      "generador": "huecos",
-     "grunge_borde": "manchas",
+     "grunge_borde": "poros",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
      "radio": 6.0,
-     "ruido_borde": 0.5,
+     "ruido_borde": 0.4,
      "suavizado": 0.0
     },
     "nombre": "Pátina",
-    "opacidad": 0.5,
+    "opacidad": 0.6,
     "valores": {
      "altura": 0.5,
      "color_base": "#5f7466",
@@ -151,7 +111,7 @@
      "metal",
      "altura"
     ],
-    "id": "c5",
+    "id": "c4",
     "mascara": {
      "cantidad": 0.05,
      "contraste": 0.0,
