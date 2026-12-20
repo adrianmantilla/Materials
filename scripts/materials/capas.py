@@ -64,7 +64,7 @@ GENERADORES = {
     # junto al borde de la pintura...
     "capa": {"capa": "", "modo": "alrededor", "ancho": 0.08},
 }
-MODOS_CAPA = ("dentro", "alrededor")
+MODOS_CAPA = ("dentro", "alrededor", "nucleo")
 EJES = ("+X", "-X", "+Y", "-Y", "+Z", "-Z")
 # Generadores cuya señal depende de la forma: se calibran (percentiles horneados) para que
 # «cantidad» sea la fracción de superficie cubierta en cualquier objeto.
@@ -288,12 +288,16 @@ def _validar_referencias(capas):
             m["capa"] = ""
 
 
-def mascara_ampliada(m, ancho):
+def mascara_ampliada(m, ancho, encoger=False):
     """La máscara ``m`` con su zona visible crecida en ``ancho`` (fracción de superficie):
-    «alrededor» es la ampliada menos la original."""
+    «alrededor» es la ampliada menos la original. Con ``encoger`` la zona mengua en ``ancho``
+    («núcleo»: el centro de cada mancha, p. ej. el acero que asoma dentro de un saltado)."""
     m = copy.deepcopy(m)
-    m["ampliada"] = True   # una «Textura» ampliada baja también su piso: entra el halo de cada mancha
     ancho = _acotar(ancho)
+    if encoger:
+        ancho = -ancho
+    else:
+        m["ampliada"] = True   # una «Textura» ampliada baja también su piso: entra el halo de cada mancha
     if m["generador"] == "altura":
         d = ancho * 2.0 * (m["hasta"] - m["desde"])
         d = -d if m.get("invertir") else d

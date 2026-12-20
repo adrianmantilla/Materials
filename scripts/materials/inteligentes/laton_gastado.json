@@ -72,22 +72,23 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.5,
+     "cantidad": 0.3,
      "contraste": 0.0,
-     "dureza": 0.0,
-     "escala": 3.0,
-     "escala_ruido": 4.0,
-     "generador": "ruido",
-     "grunge_borde": "",
+     "dureza": 0.1,
+     "escala_ruido": 30.0,
+     "generador": "huecos",
+     "grunge_borde": "manchas",
      "invertir": false,
      "nivel": [
       0.0,
       1.0
      ],
-     "ruido_borde": 0.0
+     "radio": 6.0,
+     "ruido_borde": 0.5,
+     "suavizado": 0.0
     },
     "nombre": "Deslustre",
-    "opacidad": 0.3,
+    "opacidad": 0.5,
     "valores": {
      "altura": 0.5,
      "color_base": "#4f4022",

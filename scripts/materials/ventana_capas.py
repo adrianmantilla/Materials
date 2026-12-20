@@ -625,7 +625,7 @@ class PestanaCapas(QtWidgets.QWidget):
             elif clave in ("radio", "escala", "eje", "desde", "hasta", "grunge", "capa", "modo", "suavizado"):
                 ver = clave in propios
             elif clave == "ancho":
-                ver = clave in propios and self.combo_modo.currentData() == "alrededor"
+                ver = clave in propios and self.combo_modo.currentData() in ("alrededor", "nucleo")
             elif clave in ("escala_ruido", "grunge_borde"):
                 ver = (bool(generador) and generador not in ("ruido", "textura", "capa") and
                        self.d_ruido_borde.valor() > 0)

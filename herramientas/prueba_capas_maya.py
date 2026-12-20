@@ -366,7 +366,8 @@ def _mapas_malla(cmds, cp, cm, f0, bidon, camara, salida):
     vivos = [n for n in cm.red_de(bidon) if cmds.nodeType(n) in ("aiCurvature", "aiAmbientOcclusion")]
     comprobar(not vivos, "sin curvatura ni AO en vivo ({})".format(vivos))
     carpeta = os.path.join(cm.carpeta_horneado(bidon), "mapas")
-    mapas = sorted(os.listdir(carpeta)) if os.path.isdir(carpeta) else []
+    # sin los .tx: Arnold los crea al renderizar y la segunda lista se toma tras un render
+    mapas = sorted(f for f in os.listdir(carpeta) if not f.endswith(".tx")) if os.path.isdir(carpeta) else []
     comprobar(len([f for f in mapas if f.endswith(".exr")]) >= len(con_mapa), "mapas en {}: {}".format(carpeta, mapas))
     for f in mapas:
         e = _extremos_exr(cm, os.path.join(carpeta, f))
@@ -396,7 +397,7 @@ def _mapas_malla(cmds, cp, cm, f0, bidon, camara, salida):
         c["mascara"]["suavizado"] = 4.0
     cm.compilar(bidon, pila)
     f0.render(cmds, camara, salida, "fase4b_mapas_suavizado_4cm")
-    nuevos = sorted(os.listdir(carpeta))
+    nuevos = sorted(f for f in os.listdir(carpeta) if not f.endswith(".tx"))
     comprobar(len(nuevos) == len(mapas) and nuevos != mapas, "suavizado nuevo = mapas nuevos ({})".format(nuevos))
 
 

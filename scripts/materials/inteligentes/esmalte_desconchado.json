@@ -120,7 +120,7 @@
     ],
     "id": "c4",
     "mascara": {
-     "ancho": 0.1,
+     "ancho": 0.015,
      "capa": "c3",
      "contraste": 0.0,
      "escala_ruido": 4.0,
@@ -152,7 +152,7 @@
     ],
     "id": "c5",
     "mascara": {
-     "ancho": 0.03,
+     "ancho": 0.012,
      "capa": "c3",
      "contraste": 0.0,
      "escala_ruido": 4.0,

@@ -73,9 +73,9 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.15,
+     "cantidad": 0.08,
      "contraste": 0.0,
-     "dureza": 0.3,
+     "dureza": 0.5,
      "escala": 6.0,
      "escala_ruido": 4.0,
      "generador": "ruido",
@@ -88,7 +88,7 @@
      "ruido_borde": 0.5
     },
     "nombre": "Pátina en manchas",
-    "opacidad": 0.6,
+    "opacidad": 0.45,
     "valores": {
      "altura": 0.5,
      "color_base": "#7d8f80",

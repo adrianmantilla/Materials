@@ -334,6 +334,15 @@ class PruebasGrunge(unittest.TestCase):
 
 
 class PruebasSegunOtraCapa(unittest.TestCase):
+    def test_nucleo_encoge(self):
+        m = cp.nueva_mascara("textura", grunge="saltados", cantidad=0.06)
+        n = cp.mascara_ampliada(m, 0.03, encoger=True)
+        self.assertAlmostEqual(n["cantidad"], 0.03)
+        self.assertNotIn("ampliada", n)   # el núcleo conserva el piso de la textura
+        self.assertIn("nucleo", cp.MODOS_CAPA)
+        c = cp.normalizar_mascara(cp.nueva_mascara("capa", capa="x", modo="nucleo"))
+        self.assertEqual(c["modo"], "nucleo")
+
     def test_referencias(self):
         p = bidon()
         ref = p["capas"][1]["id"]

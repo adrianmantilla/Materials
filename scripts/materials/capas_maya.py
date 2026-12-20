@@ -444,11 +444,15 @@ def mapa_malla(objeto, m, resolucion=RESOLUCION_MAPA):
         orden = [herramienta, senal, "--ch", "R,G=R,B=R", cobertura, "--ch", "A=R", "--clamp:min=0:max=1",
                  "--chappend", "--premult", "--fillholes"]
         if pequena < resolucion:
-            orden += ["--resize", "{0}x{0}".format(pequena)]
+            # reducir promedia: un filo de 1-2 px (aro del bidón) bajaba a la mitad antes de la
+            # dilatación y no llegaba al umbral; se ensancha antes a resolución completa (20-dic)
+            orden += ["--dilate", "{0}x{0}".format(2 * reduccion + 1), "--resize", "{0}x{0}".format(pequena)]
         # dilatar tanto como mide el difuminado (en la imagen pequeña: barato); con un tope de
         # 31 px a resolución completa el pico de los aros bajaba a la mitad y la calibración se
         # quedaba con la tapa (19-dic)
-        dilatar = min(63, 2 * int(round(2.0 * sigma_p)) + 1)
+        # 1,5 sigma: el pico de un filo fino sigue en ~87 % tras el difuminado; con 2 sigma la
+        # franja de 4 cm bajaba un cuarto de la pared del bidón (20-dic)
+        dilatar = min(63, 2 * int(round(1.5 * sigma_p)) + 1)
         if dilatar >= 3:
             orden += ["--dilate", "{0}x{0}".format(dilatar)]
         orden += ["--blur", "{0}x{0}".format(nucleo)]
@@ -776,8 +780,9 @@ def _forma(red, capa_id, m):
 
 
 def _senal_capa(red, capa, m, pila):
-    """Plug de color 0..1 con la máscara de otra capa (dentro) o una franja junto a su
-    borde, por fuera de su zona visible (alrededor). Sin capa válida: 0."""
+    """Plug de color 0..1 con la máscara de otra capa (dentro), una franja junto a su
+    borde, por fuera de su zona visible (alrededor), o su zona encogida (núcleo). Sin capa
+    válida: 0."""
     ref = next((c for c in (pila or {}).get("capas", []) if c["id"] == m.get("capa")), None)
     if ref is None or not ref.get("mascara") or ref["mascara"]["generador"] == "capa":
         cero = red.utilidad("aiRange", capa["id"] + "_sin_capa")
@@ -785,6 +790,8 @@ def _senal_capa(red, capa, m, pila):
         return cero + ".outColor"
     # se rehace la señal de la capa de referencia con su mismo dibujo (las semillas de
     # ruido y grunge van por el id de esa capa)
+    if m.get("modo") == "nucleo":
+        return _forma(red, ref["id"], cp.mascara_ampliada(ref["mascara"], m.get("ancho", 0.04), encoger=True))
     dentro = _forma(red, ref["id"], ref["mascara"])
     if m.get("modo") != "alrededor":
         return dentro
