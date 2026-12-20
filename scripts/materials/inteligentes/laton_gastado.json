@@ -72,10 +72,10 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.3,
+     "cantidad": 0.5,
      "contraste": 0.0,
-     "dureza": 0.3,
-     "escala": 6.0,
+     "dureza": 0.0,
+     "escala": 3.0,
      "escala_ruido": 4.0,
      "generador": "ruido",
      "grunge_borde": "",
@@ -87,7 +87,7 @@
      "ruido_borde": 0.0
     },
     "nombre": "Deslustre",
-    "opacidad": 0.5,
+    "opacidad": 0.3,
     "valores": {
      "altura": 0.5,
      "color_base": "#4f4022",

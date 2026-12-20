@@ -83,7 +83,7 @@
     "mascara": {
      "cantidad": 0.06,
      "contraste": 0.0,
-     "dureza": 0.85,
+     "dureza": 0.95,
      "escala": 40.0,
      "escala_ruido": 4.0,
      "generador": "textura",
@@ -99,7 +99,7 @@
     "nombre": "Saltados",
     "opacidad": 1.0,
     "valores": {
-     "altura": 0.35,
+     "altura": 0.3,
      "color_base": "#8c8c8a",
      "metal": 1.0,
      "rugosidad": 0.42
@@ -115,6 +115,7 @@
    },
    {
     "canales": [
+     "color_base",
      "altura"
     ],
     "id": "c4",
@@ -136,8 +137,8 @@
     "nombre": "Canto de los saltados",
     "opacidad": 1.0,
     "valores": {
-     "altura": 0.78,
-     "color_base": "#8c8c8a",
+     "altura": 0.8,
+     "color_base": "#57779b",
      "metal": 1.0,
      "rugosidad": 0.42
     },
@@ -151,7 +152,7 @@
     ],
     "id": "c5",
     "mascara": {
-     "ancho": 0.05,
+     "ancho": 0.03,
      "capa": "c3",
      "contraste": 0.0,
      "escala_ruido": 4.0,
@@ -166,7 +167,7 @@
      "ruido_borde": 0.0
     },
     "nombre": "Óxido alrededor de los saltados",
-    "opacidad": 0.9,
+    "opacidad": 0.5,
     "valores": {
      "altura": 0.5,
      "color_base": "#6e3f24",
@@ -223,7 +224,7 @@
     ],
     "id": "c7",
     "mascara": {
-     "cantidad": 0.12,
+     "cantidad": 0.08,
      "contraste": 0.0,
      "dureza": 0.3,
      "escala": 80.0,
@@ -239,7 +240,7 @@
      "ruido_borde": 0.0
     },
     "nombre": "Chorretones",
-    "opacidad": 0.65,
+    "opacidad": 0.5,
     "valores": {
      "altura": 0.5,
      "color_base": "#7a4a2f",
@@ -256,7 +257,7 @@
     ],
     "id": "c8",
     "mascara": {
-     "cantidad": 0.12,
+     "cantidad": 0.1,
      "contraste": 0.0,
      "dureza": 0.4,
      "escala_ruido": 40.0,
@@ -367,7 +368,7 @@
    }
   ],
   "formato": 1,
-  "relieve": 1.0
+  "relieve": 2.0
  },
  "tipo": "materials_capas_inteligente"
 }

@@ -81,9 +81,9 @@
     ],
     "id": "c3",
     "mascara": {
-     "cantidad": 0.03,
+     "cantidad": 0.05,
      "contraste": 0.0,
-     "dureza": 0.85,
+     "dureza": 0.95,
      "escala": 40.0,
      "escala_ruido": 4.0,
      "generador": "textura",
@@ -115,6 +115,7 @@
    },
    {
     "canales": [
+     "color_base",
      "altura"
     ],
     "id": "c4",
@@ -136,8 +137,8 @@
     "nombre": "Canto de los saltados",
     "opacidad": 1.0,
     "valores": {
-     "altura": 0.78,
-     "color_base": "#5a3a28",
+     "altura": 0.8,
+     "color_base": "#d4cebf",
      "metal": 0.2,
      "rugosidad": 0.75
     },
@@ -151,7 +152,7 @@
     ],
     "id": "c5",
     "mascara": {
-     "ancho": 0.05,
+     "ancho": 0.03,
      "capa": "c3",
      "contraste": 0.0,
      "escala_ruido": 4.0,
@@ -166,7 +167,7 @@
      "ruido_borde": 0.0
     },
     "nombre": "Óxido alrededor de los saltados",
-    "opacidad": 0.9,
+    "opacidad": 0.5,
     "valores": {
      "altura": 0.5,
      "color_base": "#6a4028",

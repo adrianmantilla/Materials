@@ -83,7 +83,7 @@
     "mascara": {
      "cantidad": 0.2,
      "contraste": 0.0,
-     "dureza": 0.85,
+     "dureza": 0.95,
      "escala": 40.0,
      "escala_ruido": 4.0,
      "generador": "textura",
@@ -115,6 +115,7 @@
    },
    {
     "canales": [
+     "color_base",
      "altura"
     ],
     "id": "c4",
@@ -136,8 +137,8 @@
     "nombre": "Canto de los saltados",
     "opacidad": 1.0,
     "valores": {
-     "altura": 0.78,
-     "color_base": "#7a6650",
+     "altura": 0.8,
+     "color_base": "#bdb6a6",
      "metal": 0.0,
      "rugosidad": 0.8
     },
@@ -149,37 +150,6 @@
      "rugosidad"
     ],
     "id": "c5",
-    "mascara": {
-     "ancho": 0.012,
-     "capa": "",
-     "contraste": 0.0,
-     "escala_ruido": 4.0,
-     "generador": "capa",
-     "grunge_borde": "",
-     "invertir": false,
-     "modo": "alrededor",
-     "nivel": [
-      0.0,
-      1.0
-     ],
-     "ruido_borde": 0.0
-    },
-    "nombre": "Sombra junto al desconchado",
-    "opacidad": 0.5,
-    "valores": {
-     "altura": 0.5,
-     "color_base": "#4a3e30",
-     "metal": 0.0,
-     "rugosidad": 0.85
-    },
-    "visible": true
-   },
-   {
-    "canales": [
-     "color_base",
-     "rugosidad"
-    ],
-    "id": "c6",
     "mascara": {
      "cantidad": 0.15,
      "contraste": 0.0,

@@ -278,14 +278,14 @@ def veta_madera(rng):
     largo, más fibras finas. 0,5 de media: sirve de variación (color y altura)."""
     yy, xx = np.mgrid[0:N, 0:N].astype(np.float64)
     deforma = ruido(rng, 900, 60, 1.6, estirar=(8.0, 1.0)) * 1.2 + ruido(rng, 200, 10, 1.2, estirar=(6.0, 1.0)) * 0.08
-    anillos = 12   # número entero de anillos en el ancho: se repite sin costura
+    anillos = 20   # número entero de anillos en el ancho: se repite sin costura
     fase = xx / N * anillos + deforma
     t = fase - np.floor(fase)
     # madera temprana clara y ancha, tardía oscura y estrecha
-    anillo = suave(0.55, 0.8, t) * (1.0 - suave(0.88, 1.0, t))
+    anillo = suave(0.62, 0.82, t) * (1.0 - suave(0.9, 1.0, t))
     fibras = ruido(rng, 400, 1.0, 0.7, estirar=(40.0, 1.0))
     tono = ruido(rng, 800, 100, 1.5) * 0.04          # zonas algo más claras y oscuras
-    v = 0.62 - 0.32 * anillo + 0.035 * fibras + tono
+    v = 0.6 - 0.2 * anillo + 0.045 * fibras + tono
     return np.clip(v, 0, 1)
 
 

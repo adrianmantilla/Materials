@@ -712,7 +712,10 @@ def calibrar(objeto, m, resolucion=256):
         formas = cmds.listRelatives(t, shapes=True, noIntermediate=True, fullPath=True) or []
         if formas and not cmds.listConnections(formas[0], type="shadingEngine"):
             cmds.sets(t, edit=True, forceElement="initialShadingGroup")
-        origen, al_reves = _generador(red, "calibrar", m)
+        # con suavizado se calibra la señal SIN suavizar y el corte se aplica al mapa: dilatar
+        # conserva los picos, pero agranda la banda de la tapa y, calibrando el mapa, el corte
+        # subía por encima de los aros del bidón y se quedaban sin desgaste (19-dic)
+        origen, al_reves = _generador(red, "calibrar", dict(m, suavizado=0.0))
         # cobertura: qué píxeles caen en las UV (constante 1 frente al fondo 0)
         uno = cmds.shadingNode("aiRange", asUtility=True, name="CP_calibrar_uno")
         red.nodos.append(uno)
